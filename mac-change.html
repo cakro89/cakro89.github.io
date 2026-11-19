@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Change MAC Address Generator - MikroTik</title>
+  <link rel="icon" type="image/png" href="img/favicon.png?v=22">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="menu.css">
+  <style>
+    .guide-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .guide-modal-overlay.active {
+      display: flex;
+    }
+    .guide-modal-card {
+      background: #181c24;
+      color: #eef2f7;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+    }
+    .guide-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .guide-modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .guide-modal-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .guide-modal-close:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+    .guide-modal-body {
+      padding: 16px 18px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .guide-modal-body ol {
+      margin: 8px 0 14px 20px;
+      padding: 0;
+    }
+    .guide-modal-body li {
+      margin-bottom: 8px;
+    }
+    .guide-modal-body code {
+      background: rgba(255, 255, 255, 0.09);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      color: #7dd3fc;
+    }
+    .guide-note {
+      background: rgba(255, 153, 0, 0.12);
+      border-left: 3px solid #ff9900;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #fde68a;
+    }
+  </style>
+</head>
+<body>
+  <!-- Tombol Menu di Pojok Kanan Atas -->
+  <div class="menu-container">
+    <button class="menu-btn" onclick="togglePopup()">
+      <i class="fa-solid fa-bars"></i> MENU
+    </button>
+  </div>
+
+  <div class="container">
+    <!-- Header Banner dengan Tombol Panah Kiri Home -->
+    <div class="header-banner">
+      <a href="index.html" class="btn-secondary" title="Kembali ke Home" style="position: absolute; top: 12px; left: 14px; text-decoration: none; padding: 6px 10px; font-size: 13px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;">
+        <i class="fa-solid fa-arrow-left"></i>
+      </a>
+
+     
+      <div class="header-title" style="margin-top: 4px;">🔀 AUTO CHANGE MAC <span>GENERATOR</span></div>
+      <div class="header-subtitle">Generate Auto MAC Address Scheduler for MikroTik</div>
+    </div>
+
+    <!-- Form Input Generator -->
+    <div class="section-title"><i class="fa-solid fa-sliders"></i> ETHER &amp; INTERVAL CONFIG</div>
+
+    <div class="form-group">
+      <label for="targetInterface"><i class="fa-solid fa-ethernet"></i> INTERFACE (ETHER):</label>
+      <input type="text" id="targetInterface" class="form-input" placeholder="Contoh: ether1" value="ether1">
+    </div>
+
+    <div class="form-group">
+      <label for="schedInterval"><i class="fa-solid fa-clock"></i> INTERVAL (hh:mm:ss):</label>
+      <input type="text" id="schedInterval" class="form-input" placeholder="Contoh: 00:05:00" value="00:05:00">
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px;">
+      <button type="button" class="btn-secondary" onclick="openGuidePopup()" style="padding: 10px 14px;">
+        <i class="fa-solid fa-circle-info"></i> Panduan
+      </button>
+      <button type="button" class="btn-generate" onclick="generateMacScript()" style="width: 30%; padding: 10px;">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> GENERATE
+      </button>
+    </div>
+
+    <!-- Results Area -->
+    <div id="outputSection" style="display: none; margin-top: 18px;">
+
+      <!-- Script Scheduler -->
+      <div class="section-title"><i class="fa-solid fa-calendar-check" style="color: #ff9900;"></i> SCRIPT SCHEDULER</div>
+      <div class="result-box" id="scriptScheduler"></div>
+      <button type="button" class="btn-copy" onclick="copyText('scriptScheduler')" style="margin-top: 8px; margin-bottom: 16px; width: 100%; background: #b07326;">
+        <i class="fa-solid fa-copy"></i> Copy Script Scheduler
+      </button>
+
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer-card" style="margin-top: 16px;">
+      <span class="disclaimer-tag">CARA PAKAI</span>
+      Isi nama <strong>Interface</strong> dan <strong>Interval</strong>, lalu <em>copy-paste</em> script scheduler ke <strong>New Terminal</strong> RouterOS MikroTik Anda. Klik tombol <strong>Panduan</strong> untuk detail langkah pemasangan.
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div>© 2026 <strong>NETWORK-TOOLS.COM</strong></div>
+      <div class="ip-info">
+        <span>IP Public: <strong id="userPublicIp">Loading...</strong></span> |
+        <span>IP Local: <strong id="userLocalIp">Loading...</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup Panduan / Baca Saya -->
+  <div class="guide-modal-overlay" id="guideModal" onclick="closeGuideOnBackdrop(event)">
+    <div class="guide-modal-card" id="guideModalCard">
+      <div class="guide-modal-header">
+        <h3><i class="fa-solid fa-book-open" style="color: #ff9900;"></i> Panduan Pemasangan (Baca Saya)</h3>
+        <button type="button" class="guide-modal-close" onclick="closeGuidePopup()" title="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="guide-modal-body">
+        <p><strong>Cara memasang Auto Change MAC Scheduler di MikroTik:</strong></p>
+        <ol>
+          <li>Masukkan nama interface target pada kolom <strong>INTERFACE (ETHER)</strong>, misalnya <code>ether1</code>.</li>
+          <li>Tentukan jarak pergantian MAC pada kolom <strong>INTERVAL (hh:mm:ss)</strong>, misalnya <code>00:05:00</code> (tiap 5 menit) atau <code>01:00:00</code> (tiap 1 jam).</li>
+          <li>Klik <strong>GENERATE</strong>, lalu tekan <strong>Copy Script Scheduler</strong>.</li>
+          <li>Buka <strong>Winbox / WebFig / SSH</strong> ke router MikroTik, masuk ke menu <strong>New Terminal</strong>, lalu <em>paste</em> script tersebut dan tekan <strong>Enter</strong>.</li>
+          <li>Cek menu <strong>System &rarr; Scheduler</strong> untuk memastikan jadwal <code>ubah-mac-&lt;ether&gt;</code> sudah terbuat dan aktif, serta pantau perubahan di <strong>Log</strong>.</li>
+        </ol>
+        <div class="guide-note">
+          <strong>Catatan:</strong> Mengubah MAC address pada port WAN/ISP dapat memutus koneksi sementara dan memicu permintaan IP/DHCP baru. Pastikan nama interface dan format waktu <code>hh:mm:ss</code> sudah benar.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kotak Popup Menu di Tengah (Gaya Card MikroTik) -->
+  <div class="popup-overlay" id="popupOverlay" onclick="closePopup(event)">
+    <div class="popup-menu" id="popupMenu">
+
+      <!-- Header Popup -->
+      <div class="popup-header">
+        <h3><i class="fa-solid fa-server" style="color: #ff9900;"></i> MENU</h3>
+        <button type="button" class="close-btn" onclick="togglePopup()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Isi Menu Berbentuk Grid Kartu ala MikroTik -->
+      <div class="popup-body">
+        <div class="popup-grid">
+          <a href="index.html" class="popup-tool-item">
+            <span><i class="fa-solid fa-home"></i> Home</span>
+            <span class="popup-badge">Open</span>
+          </a>
+          <a href="pcc.html" class="popup-tool-item">
+            <span><i class="fa-solid fa-scale-balanced"></i> Load Balance PCC</span>
+            <span class="popup-badge">Open</span>
+          </a>
+          <a href="ninja.html" class="popup-tool-item">
+            <span><i class="fa-solid fa-user-ninja"></i> Ninja</span>
+            <span class="popup-badge">Open</span>
+          </a>
+          <a href="rcf.html" class="popup-tool-item logout-item">
+            <span><i class="fa-solid fa-shield-halved"></i> Firewall RCF</span>
+            <span class="popup-badge">Open</span>
+          </a>
+          <a href="ppp.html" class="popup-tool-item logout-item">
+            <span><i class="fa-brands fa-telegram"></i> PPP</span>
+            <span class="popup-badge">Open</span>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- JavaScript Popup -->
+  <script>
+    function togglePopup() {
+      const overlay = document.getElementById('popupOverlay');
+      overlay.classList.toggle('active');
+    }
+
+    function closePopup(event) {
+      const menu = document.getElementById('popupMenu');
+      if (!menu.contains(event.target)) {
+        togglePopup();
+      }
+    }
+
+    function openGuidePopup() {
+      document.getElementById('guideModal').classList.add('active');
+    }
+
+    function closeGuidePopup() {
+      document.getElementById('guideModal').classList.remove('active');
+    }
+
+    function closeGuideOnBackdrop(event) {
+      const card = document.getElementById('guideModalCard');
+      if (!card.contains(event.target)) {
+        closeGuidePopup();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeGuidePopup();
+      }
+    });
+  </script>
+
+  <!-- JavaScript Logic -->
+  <script>
+    function generateMacScript() {
+      const iface = (document.getElementById('targetInterface').value.trim() || 'ether1').replace(/"/g, '');
+      const interval = (document.getElementById('schedInterval').value.trim() || '00:05:00').replace(/"/g, '');
+
+      const macScript = `:local h "0123456789ABCDEF"
+:local a1 [:pick $h ([:tonum [:pick [/system clock get time] 6 8]] % 16)]
+:local a2 [:pick $h ([:tonum [:pick [/system clock get time] 3 5]] % 16)]
+:local b1 [:pick $h ([:tonum [:pick [/system clock get time] 0 2]] % 16)]
+:local b2 [:pick $h 7]
+:local mac ("F4:06:69:71:" . $a1 . $a2 . ":" . $b1 . $b2)
+
+/interface ethernet set ${iface} mac-address=$mac
+/log info ("MAC ${iface} jadi $mac")`;
+
+      const schedulerScript = `/system scheduler add name="ubah-mac-${iface}" interval=${interval} start-time=startup on-event={
+${macScript}
+}`;
+
+      document.getElementById('scriptScheduler').innerText = schedulerScript;
+      document.getElementById('outputSection').style.display = 'block';
+    }
+
+    function copyText(elementId) {
+      const textToCopy = document.getElementById(elementId).innerText;
+      if (!textToCopy) return;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          alert('Script berhasil dicopy!');
+        }).catch(() => {
+          fallbackCopyText(textToCopy);
+        });
+      } else {
+        fallbackCopyText(textToCopy);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        alert('Script berhasil dicopy!');
+      } catch (err) {
+        alert('Gagal menyalin script.');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    fetch('https://api.ipify.org?format=json')
+      .then(res => res.json())
+      .then(data => document.getElementById('userPublicIp').innerText = data.ip)
+      .catch(() => document.getElementById('userPublicIp').innerText = 'N/A');
+
+    function getLocalIP() {
+      return new Promise((resolve) => {
+        const pc = new RTCPeerConnection({ iceServers: [] });
+        pc.createDataChannel('');
+        pc.createOffer().then(pc.setLocalDescription.bind(pc));
+        pc.onicecandidate = (ice) => {
+          if (!ice || !ice.candidate || !ice.candidate.candidate) return;
+          const ipMatch = ice.candidate.candidate.match(/(?:[0-9]{1,3}\.){3}[0-9]{1,3}/);
+          if (ipMatch) { resolve(ipMatch[0]); pc.onicecandidate = () => {}; }
+        };
+        setTimeout(() => resolve('Blocked'), 1200);
+      });
+    }
+
+    getLocalIP().then(ip => {
+      const el = document.getElementById('userLocalIp');
+      el.innerText = (ip === 'Blocked') ? 'Hidden (Privacy)' : ip;
+    });
+  </script>
+</body>
+</html>
