@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Script & Scheduler ISP + DNS</title>
+    <link rel="icon" type="image/png" href="img/favicon.png?v=2">
+    <link rel="shortcut icon" href="img/favicon.png?v=2">
+    <link rel="apple-touch-icon" href="img/favicon.png?v=2">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="ninja.css">
+    <link rel="stylesheet" href="menu.css">
+    <style>
+        .isp-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .isp-box {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 10px;
+            padding: 12px;
+        }
+        .isp-title {
+            font-weight: 700;
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: #f8fafc;
+        }
+        .isp-box .form-group {
+            margin-bottom: 10px;
+        }
+        .isp-box .form-group:last-child {
+            margin-bottom: 0;
+        }
+        .output-container {
+            display: none;
+        }
+        .result-box {
+            width: 100%;
+            min-height: 220px;
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            padding: 12px;
+            border-radius: 10px;
+            box-sizing: border-box;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        @media (max-width: 640px) {
+            .isp-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Tombol Menu di Pojok Kanan Atas -->
+    <div class="menu-container">
+        <button type="button" class="menu-btn" onclick="togglePopup()">
+            <i class="fa-solid fa-bars"></i> MENU
+        </button>
+    </div>
+
+    <div class="container">
+        <div class="header-banner">
+            <a href="index.html" class="btn-secondary" title="Kembali ke Home" style="position: absolute; top: 12px; left: 14px; text-decoration: none; padding: 6px 10px; font-size: 13px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <h1 class="header-title">SCRIPT &amp; <span>SCHEDULER</span></h1>
+            <div class="header-subtitle">Switch ISP &amp; DNS Otomatis (ISP 1 Utama / ISP 2 Backup)</div>
+        </div>
+
+        <div class="section-title">🌐 ISP 1 (UTAMA) &amp; ISP 2 (BACKUP)</div>
+        <div class="isp-grid">
+            <div class="isp-box">
+                <div class="isp-title">ISP 1 (UTAMA)</div>
+                <div class="form-group">
+                    <label>NAMA ISP 1</label>
+                    <input type="text" id="isp1-name" class="form-input" value="ISP1">
+                </div>
+                <div class="form-group">
+                    <label>DNS ISP 1</label>
+                    <input type="text" id="isp1-dns" class="form-input" value="8.8.8.8,8.8.4.4">
+                </div>
+            </div>
+
+            <div class="isp-box">
+                <div class="isp-title">ISP 2 (BACKUP)</div>
+                <div class="form-group">
+                    <label>NAMA ISP 2</label>
+                    <input type="text" id="isp2-name" class="form-input" value="ISP2">
+                </div>
+                <div class="form-group">
+                    <label>DNS ISP 2</label>
+                    <input type="text" id="isp2-dns" class="form-input" value="1.1.1.1,1.0.0.1">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>IP PING CEK</label>
+                <input type="text" id="ping-ip" class="form-input" value="8.8.8.8">
+            </div>
+            <div class="form-group">
+                <label>INTERVAL SCHEDULER (DETIK)</label>
+                <input type="number" id="interval-sec" class="form-input" value="10" min="1">
+            </div>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+            <button type="button" class="btn-action btn-generate" onclick="generateScriptOnly()">⚡ Generate Script &amp; Scheduler</button>
+        </div>
+
+        <div id="output-section" class="output-container">
+            <div class="section-title">📜 HASIL SCRIPT &amp; SCHEDULER</div>
+            <textarea id="script-out" class="result-box" readonly></textarea>
+            <div class="action-buttons">
+                <button type="button" class="btn-action btn-copy" onclick="copyScript()">📄 Copy</button>
+                <button type="button" class="btn-action btn-clear" onclick="clearScript()">🗑️ Hide</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup Menu -->
+    <div class="popup-overlay" id="popupOverlay" onclick="closePopup(event)">
+        <div class="popup-menu" id="popupMenu">
+            <div class="popup-header">
+                <h3><i class="fa-solid fa-server" style="color: #ff9900;"></i> MENU</h3>
+                <button type="button" class="close-btn" onclick="togglePopup()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="popup-body">
+                <div class="popup-grid">
+                    <a href="/" class="popup-tool-item">
+                        <span><i class="fa-solid fa-home"></i> Home</span>
+                        <span class="popup-badge">Open</span>
+                    </a>
+                    <a href="pcc.html" class="popup-tool-item">
+                        <span><i class="fa-solid fa-scale-balanced"></i> Load Blanace PCC</span>
+                        <span class="popup-badge">Open</span>
+                    </a>
+                    <a href="ninja.html" class="popup-tool-item">
+                        <span><i class="fa-solid fa-user-ninja"></i> Ninja</span>
+                        <span class="popup-badge">Open</span>
+                    </a>
+                    <a href="git.html" class="popup-tool-item">
+                        <span><i class="fa-brands fa-git-alt"></i> Git Generator</span>
+                        <span class="popup-badge">Open</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function togglePopup() {
+            document.getElementById('popupOverlay').classList.toggle('active');
+        }
+
+        function closePopup(event) {
+            const menu = document.getElementById('popupMenu');
+            if (!menu.contains(event.target)) {
+                togglePopup();
+            }
+        }
+
+        function cleanTag(v, def) {
+            const s = (v || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+            return s || def;
+        }
+
+        function formatInterval(sec) {
+            const total = Math.max(1, parseInt(sec, 10) || 10);
+            const h = String(Math.floor(total / 3600)).padStart(2, '0');
+            const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+            const s = String(total % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function generateScriptOnly() {
+            const n1 = cleanTag(document.getElementById('isp1-name').value, 'ISP1');
+            const dns1 = (document.getElementById('isp1-dns').value || '8.8.8.8').trim();
+
+            const n2 = cleanTag(document.getElementById('isp2-name').value, 'ISP2');
+            const dns2 = (document.getElementById('isp2-dns').value || '1.1.1.1').trim();
+
+            const pingIp = (document.getElementById('ping-ip').value || '8.8.8.8').trim();
+            const intervalStr = formatInterval(document.getElementById('interval-sec').value);
+            const slug = `${n1}_${n2}`.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+
+            const script = [
+                `/system script`,
+                `add name="switch_${slug}" source={`,
+                `  :if ([/ping ${pingIp} count=3] = 0) do={`,
+                `    :if ([/ip route get [find comment="${n1}"] disabled] = false) do={`,
+                `      /ip route set [find comment="${n1}"] disabled=yes`,
+                `      /ip dns set servers="${dns2}"`,
+                `      /log warning "${n1} DOWN -> ${n2} aktif (DNS: ${dns2})"`,
+                `    }`,
+                `  } else={`,
+                `    :if ([/ip route get [find comment="${n1}"] disabled] = true) do={`,
+                `      /ip route set [find comment="${n1}"] disabled=no`,
+                `      /ip dns set servers="${dns1}"`,
+                `      /log warning "${n1} UP -> ${n1} aktif (DNS: ${dns1})"`,
+                `    }`,
+                `  }`,
+                `}`,
+                ``,
+                `/system scheduler`,
+                `add name="sched_${slug}" interval=${intervalStr} on-event="switch_${slug}"`
+            ].join('\n');
+
+            document.getElementById('script-out').value = script;
+            document.getElementById('output-section').style.display = 'block';
+        }
+
+        function copyScript() {
+            const el = document.getElementById('script-out');
+            if (!el.value) return;
+            navigator.clipboard.writeText(el.value).then(() => alert('Tersalin!'));
+        }
+
+        function clearScript() {
+            document.getElementById('script-out').value = '';
+            document.getElementById('output-section').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
