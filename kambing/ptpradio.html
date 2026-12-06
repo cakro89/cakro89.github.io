@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Konfigurasi MikroTik NetMetal 5 PTP</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0f1c'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%233b82f6' stroke-width='3'/%3E%3Cpath d='M18 20L32 46L46 20' fill='none' stroke='%23ffffff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1e293b;
+            user-select: none;
+        }
+        /* Otentik WinBox Classic UI Styling */
+        .winbox-font {
+            font-family: 'Tahoma', 'Segoe UI', 'Inter', sans-serif;
+            font-size: 12px;
+        }
+        .mono-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .winbox-window {
+            background-color: #ece9d8;
+            border: 2px solid #0054e3;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        }
+        .winbox-titlebar {
+            background: linear-gradient(180deg, #0997ff 0%, #0053ee 15%, #0050ee 85%, #06f 100%);
+            color: white;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.5);
+        }
+        .winbox-tab {
+            background-color: #e3dfd0;
+            border: 1px solid #919b9c;
+            border-bottom: none;
+            color: #222;
+            padding: 3px 9px;
+            margin-right: 2px;
+            border-top-left-radius: 3px;
+            border-top-right-radius: 3px;
+            cursor: pointer;
+            position: relative;
+            top: 1px;
+        }
+        .winbox-tab:hover {
+            background-color: #f3f1e6;
+        }
+        .winbox-tab.active {
+            background-color: #f5f4ea;
+            border-top: 2px solid #e68b2c;
+            border-bottom: 1px solid #f5f4ea;
+            font-weight: 600;
+            z-index: 10;
+            padding-top: 4px;
+        }
+        .winbox-panel {
+            background-color: #f5f4ea;
+            border: 1px solid #919b9c;
+        }
+        .winbox-input {
+            background-color: #ffffff;
+            border: 1px solid #7f9db9;
+            padding: 2px 5px;
+            font-size: 12px;
+            color: #000;
+            border-radius: 1px;
+        }
+        .winbox-input:focus {
+            outline: 1px solid #0054e3;
+            background-color: #fffef0;
+        }
+        .winbox-input:disabled, .winbox-input[readonly] {
+            background-color: #ebeae2;
+            color: #555;
+        }
+        .winbox-btn {
+            background: linear-gradient(180deg, #ffffff 0%, #ece9d8 85%, #d6d2c2 100%);
+            border: 1px solid #003c74;
+            border-radius: 3px;
+            padding: 3px 10px;
+            font-size: 12px;
+            color: #000;
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 #fff;
+        }
+        .winbox-btn:hover {
+            background: linear-gradient(180deg, #fff6d9 0%, #ffe69c 85%, #f5c756 100%);
+            border-color: #e68b2c;
+        }
+        .winbox-btn:active {
+            background: #d6d2c2;
+            box-shadow: inset 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        .winbox-fieldset {
+            border: 1px solid #d0d0bf;
+            border-radius: 3px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+        .winbox-legend {
+            color: #0046d5;
+            font-size: 11px;
+            padding: 0 4px;
+            font-weight: 600;
+        }
+        .field-highlight {
+            transition: background-color 0.2s;
+            border-radius: 2px;
+            padding: 2px 4px;
+        }
+        .field-highlight:hover {
+            background-color: rgba(0, 84, 227, 0.08);
+        }
+        .field-active-guide {
+            background-color: rgba(230, 139, 44, 0.16) !important;
+            outline: 1px dashed #e68b2c;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-100">
+
+    <!-- Top Header & Role Switcher Bar -->
+    <header class="bg-slate-900 border-b border-slate-700 px-4 py-3 shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <!-- Brand & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white shadow-inner border border-blue-400 shrink-0">
+                    M
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white leading-tight flex items-center gap-2">
+                       MikroTik PTP
+                        <span class="text-xs font-normal bg-blue-900/80 text-blue-200 border border-blue-700 px-2 py-0.5 rounded">RouterOS v6/v7 WinBox</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Klik tab atau kolom pengaturan di WinBox untuk melihat panduan teknis PTP</p>
+                </div>
+            </div>
+
+            <!-- Device Switcher (AP Bridge vs Station Bridge) & Link Status -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <!-- Role Toggle -->
+                <div class="bg-slate-800 p-1 rounded-lg border border-slate-700 flex items-center">
+                    <button id="btnRoleAP" onclick="switchDeviceRole('ap')" class="px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-blue-600 text-white shadow">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Sisi 1: AP (Bridge)
+                    </button>
+                    <button id="btnRoleStation" onclick="switchDeviceRole('station')" class="px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        Sisi 2: Station (Client)
+                    </button>
+                </div>
+
+                <!-- Auto-Fix / Preset Button -->
+                <button onclick="applyOptimalPTP()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow transition flex items-center gap-1.5" title="Terapkan rekomendasi setting terbaik untuk kedua perangkat">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    Auto-Set Optimal PTP
+                </button>
+            </div>
+        </div>
+
+        <!-- Live PTP Link Diagnostic Banner -->
+        <div id="linkStatusBanner" class="max-w-7xl mx-auto mt-3 px-3 py-2 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-950/70 border-emerald-700/80 text-emerald-200">
+            <div class="flex items-center gap-2">
+                <span id="linkLed" class="w-3 h-3 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_#34d399]"></span>
+                <span id="linkSummaryText" class="font-medium">PTP LINK CONNECTED (NV2 TDMA): AP Bridge ↔ Station Bridge terhubung sempurna!</span>
+            </div>
+            <div id="linkMetricsMini" class="mono-font text-[11px] text-emerald-300 flex flex-wrap gap-3">
+                <span>Signal: -54/-55 dBm</span>
+                <span>CCQ: 99%/100%</span>
+                <span>Rate: 866.7Mbps-80MHz/2S</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace: Left = WinBox Simulator, Right = Interactive Indonesian Guide -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT COLUMN: WinBox Window & CLI Output (7 cols on lg) -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+
+            <!-- WinBox Main Window -->
+            <div class="winbox-window winbox-font rounded-t-md overflow-hidden text-black">
+                <!-- Title Bar -->
+                <div class="winbox-titlebar px-2.5 py-1.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z"></path></svg>
+                        <span id="winboxWindowTitle" class="font-bold tracking-wide text-xs sm:text-sm">Interface &lt;wlan1&gt; — [AP BRIDGE - NETMETAL-AP]</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="bg-blue-800/60 px-1.5 py-0.5 rounded text-[10px] border border-blue-300/40" id="winboxIdentityBadge">192.168.88.2</span>
+                        <button onclick="resetCurrentDevice()" class="w-5 h-5 bg-[#ece9d8] text-black font-bold border border-white rounded-xs flex items-center justify-center text-xs hover:bg-red-500 hover:text-white" title="Reset Default">×</button>
+                    </div>
+                </div>
+
+                <!-- WinBox Toolbar / Status Strip -->
+                <div class="bg-[#ece9d8] border-b border-[#aca899] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div class="flex items-center gap-3">
+                        <span id="ifaceRunningFlag" class="font-bold text-emerald-700 flex items-center gap-1">
+                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-600"></span> R - running
+                        </span>
+                        <span class="text-gray-600">Hardware: <b>RB922UAGS-5HPacD (QCA9882 2x2 MIMO)</b></span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="text-gray-600">Mode:</span>
+                        <span id="quickModeBadge" class="font-bold text-blue-800 uppercase">bridge</span>
+                    </div>
+                </div>
+
+                <!-- WinBox Body Container -->
+                <div class="p-2.5 sm:p-3 flex flex-col sm:flex-row gap-3">
+                    <!-- Main Tabbed Content Area -->
+                    <div class="flex-1 min-w-0">
+                        <!-- Tabs Header -->
+                        <div class="flex flex-wrap border-b border-[#919b9c] mb-0 select-none">
+                            <div onclick="selectTab('general')" id="tab-general" class="winbox-tab active">General</div>
+                            <div onclick="selectTab('wireless')" id="tab-wireless" class="winbox-tab">Wireless</div>
+                            <div onclick="selectTab('nv2')" id="tab-nv2" class="winbox-tab">NV2</div>
+                            <div onclick="selectTab('ht')" id="tab-ht" class="winbox-tab">HT</div>
+                            <div onclick="selectTab('txpower')" id="tab-txpower" class="winbox-tab">Tx Power</div>
+                            <div onclick="selectTab('static')" id="tab-static" class="winbox-tab">Bridge &amp; Static IP</div>
+                            <div onclick="selectTab('status')" id="tab-status" class="winbox-tab">Status</div>
+                        </div>
+
+                        <!-- TAB 1: GENERAL -->
+                        <div id="panel-general" class="winbox-panel p-3 space-y-2.5">
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('gen_enabled')">
+                                <div class="col-span-4 text-right text-gray-700">Status Interface:</div>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <input type="checkbox" id="cfg_enabled" onchange="updateField('enabled', this.checked)" class="w-3.5 h-3.5">
+                                    <label for="cfg_enabled" class="font-semibold cursor-pointer">Enabled (Aktifkan Radio wlan1)</label>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('gen_name')">
+                                <label class="col-span-4 text-right text-gray-700">Name:</label>
+                                <div class="col-span-8">
+                                    <input type="text" id="cfg_name" oninput="updateField('name', this.value)" class="winbox-input w-full sm:w-56">
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('gen_type')">
+                                <label class="col-span-4 text-right text-gray-700">Type:</label>
+                                <div class="col-span-8">
+                                    <input type="text" value="Wireless (Atheros AR9888 / 802.11ac)" readonly class="winbox-input w-full sm:w-64">
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('gen_mtu')">
+                                <label class="col-span-4 text-right text-gray-700">MTU:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <input type="number" id="cfg_mtu" oninput="updateField('mtu', this.value)" class="winbox-input w-24">
+                                    <span class="text-gray-500 text-[11px]">(Default: 1500)</span>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('gen_l2mtu')">
+                                <label class="col-span-4 text-right text-gray-700">L2 MTU:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <input type="number" id="cfg_l2mtu" oninput="updateField('l2mtu', this.value)" class="winbox-input w-24">
+                                    <span class="text-gray-500 text-[11px]">(Max: 1600 untuk VLAN/MPLS)</span>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('gen_mac')">
+                                <label class="col-span-4 text-right text-gray-700">MAC Address:</label>
+                                <div class="col-span-8">
+                                    <input type="text" id="cfg_mac" readonly class="winbox-input w-44 mono-font">
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('gen_arp')">
+                                <label class="col-span-4 text-right text-gray-700">ARP:</label>
+                                <div class="col-span-8">
+                                    <select id="cfg_arp" onchange="updateField('arp', this.value)" class="winbox-input w-44">
+                                        <option value="enabled">enabled</option>
+                                        <option value="disabled">disabled</option>
+                                        <option value="proxy-arp">proxy-arp</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: WIRELESS -->
+                        <div id="panel-wireless" class="winbox-panel p-3 space-y-2 hidden">
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_mode')">
+                                <label class="col-span-4 text-right font-semibold text-blue-900">Mode:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <select id="cfg_mode" onchange="updateField('mode', this.value)" class="winbox-input w-48 font-semibold">
+                                        <option value="bridge">bridge (AP PTP 1 Client)</option>
+                                        <option value="ap-bridge">ap-bridge (AP PTMP)</option>
+                                        <option value="station-bridge">station-bridge (Client PTP MikroTik)</option>
+                                        <option value="station">station (Client Routing)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_band')">
+                                <label class="col-span-4 text-right text-gray-700">Band:</label>
+                                <div class="col-span-8">
+                                    <select id="cfg_band" onchange="updateField('band', this.value)" class="winbox-input w-48">
+                                        <option value="5ghz-a/n/ac">5GHz-A/N/AC (Rekomendasi)</option>
+                                        <option value="5ghz-onlyac">5GHz-only-AC</option>
+                                        <option value="5ghz-n/ac">5GHz-N/AC</option>
+                                        <option value="5ghz-onlyn">5GHz-only-N</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_width')">
+                                <label class="col-span-4 text-right text-gray-700">Channel Width:</label>
+                                <div class="col-span-8">
+                                    <select id="cfg_width" onchange="updateField('width', this.value)" class="winbox-input w-48">
+                                        <option value="20mhz">20MHz (Jarak Sangat Jauh / Noise Tinggi)</option>
+                                        <option value="20/40mhz-Ce">20/40MHz Ce (Stabil Jarak Menengah)</option>
+                                        <option value="20/40/80mhz-Ceee">20/40/80MHz Ceee (Throughput Maksimal)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_freq')">
+                                <label class="col-span-4 text-right font-semibold text-blue-900">Frequency:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <select id="cfg_freq" onchange="updateField('freq', this.value)" class="winbox-input w-36">
+                                        <option value="5180">5180 MHz (Ch 36)</option>
+                                        <option value="5260">5260 MHz (Ch 52)</option>
+                                        <option value="5500">5500 MHz (Ch 100)</option>
+                                        <option value="5580">5580 MHz (Ch 116)</option>
+                                        <option value="5745">5745 MHz (Ch 149)</option>
+                                        <option value="5805">5805 MHz (Ch 161)</option>
+                                    </select>
+                                    <button type="button" onclick="simulateFreqScan()" class="winbox-btn text-[11px] py-0.5 px-2">Freq. Usage / Scan</button>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_ssid')">
+                                <label class="col-span-4 text-right font-semibold text-blue-900">SSID:</label>
+                                <div class="col-span-8">
+                                    <input type="text" id="cfg_ssid" oninput="updateField('ssid', this.value)" class="winbox-input w-52 font-medium">
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_radioname')">
+                                <label class="col-span-4 text-right text-gray-700">Radio Name:</label>
+                                <div class="col-span-8">
+                                    <input type="text" id="cfg_radioname" oninput="updateField('radioname', this.value)" class="winbox-input w-52">
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_protocol')">
+                                <label class="col-span-4 text-right font-semibold text-blue-900">Wireless Protocol:</label>
+                                <div class="col-span-8">
+                                    <select id="cfg_protocol" onchange="updateField('protocol', this.value)" class="winbox-input w-48 font-semibold">
+                                        <option value="nv2">nv2 (TDMA Khusus Outdoor PTP)</option>
+                                        <option value="nv2-nstreme-802.11">nv2 nstreme 802.11 (Auto)</option>
+                                        <option value="nstreme">nstreme</option>
+                                        <option value="802.11">802.11 (Standar WiFi)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_country')">
+                                <label class="col-span-4 text-right text-gray-700">Frequency Mode / Country:</label>
+                                <div class="col-span-8 flex flex-wrap gap-1.5">
+                                    <select id="cfg_freqmode" onchange="updateField('freqmode', this.value)" class="winbox-input w-36">
+                                        <option value="regulatory-domain">regulatory-domain</option>
+                                        <option value="superchannel">superchannel</option>
+                                    </select>
+                                    <select id="cfg_country" onchange="updateField('country', this.value)" class="winbox-input w-32">
+                                        <option value="indonesia">indonesia</option>
+                                        <option value="no_country_set">no_country_set</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('wl_install')">
+                                <label class="col-span-4 text-right text-gray-700">Installation:</label>
+                                <div class="col-span-8">
+                                    <select id="cfg_install" onchange="updateField('install', this.value)" class="winbox-input w-36">
+                                        <option value="outdoor">outdoor</option>
+                                        <option value="indoor">indoor</option>
+                                        <option value="any">any</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: NV2 -->
+                        <div id="panel-nv2" class="winbox-panel p-3 space-y-2.5 hidden">
+                            <div class="bg-blue-50 border border-blue-200 text-blue-900 p-2 rounded text-[11px] mb-2">
+                                <b>Catatan NV2:</b> Parameter ini aktif apabila <i>Wireless Protocol</i> diatur ke <b>nv2</b>. Protokol TDMA menghilangkan masalah <i>hidden node</i> pada jarak jauh.
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('nv2_tdma')">
+                                <label class="col-span-4 text-right text-gray-700">TDMA Period Size:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <input type="number" min="1" max="10" id="cfg_nv2_tdma" oninput="updateField('nv2_tdma', this.value)" class="winbox-input w-20">
+                                    <span class="text-gray-600">ms (Default: 2 ms untuk latensi rendah)</span>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('nv2_radius')">
+                                <label class="col-span-4 text-right font-semibold text-blue-900">Cell Radius:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <input type="number" min="1" max="100" id="cfg_nv2_radius" oninput="updateField('nv2_radius', this.value)" class="winbox-input w-20">
+                                    <span class="text-gray-600">km (Set sedikit di atas jarak link asli)</span>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('nv2_sec')">
+                                <label class="col-span-4 text-right font-semibold text-blue-900">NV2 Security:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <input type="checkbox" id="cfg_nv2_sec" onchange="updateField('nv2_sec', this.checked)" class="w-3.5 h-3.5">
+                                    <label for="cfg_nv2_sec" class="cursor-pointer">Enabled (Enkripsi Hardware AES)</label>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('nv2_key')">
+                                <label class="col-span-4 text-right font-semibold text-blue-900">Preshared Key:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <input type="text" id="cfg_nv2_key" oninput="updateField('nv2_key', this.value)" class="winbox-input w-48 mono-font" placeholder="Masukkan password NV2">
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('nv2_qos')">
+                                <label class="col-span-4 text-right text-gray-700">NV2 QoS:</label>
+                                <div class="col-span-8">
+                                    <select id="cfg_nv2_qos" onchange="updateField('nv2_qos', this.value)" class="winbox-input w-44">
+                                        <option value="default">default</option>
+                                        <option value="frame-priority">frame-priority (VoIP/Gaming)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 4: HT (MIMO CHAINS) -->
+                        <div id="panel-ht" class="winbox-panel p-3 space-y-2.5 hidden">
+                            <fieldset class="winbox-fieldset field-highlight" onclick="focusGuide('ht_chains')">
+                                <legend class="winbox-legend">HT Tx / Rx Chains (2x2 MIMO NetMetal 5)</legend>
+                                <div class="grid grid-cols-2 gap-4 pt-1">
+                                    <div>
+                                        <div class="font-semibold text-gray-700 mb-1">Tx Chains (Pancaran):</div>
+                                        <label class="flex items-center gap-2 cursor-pointer mb-1">
+                                            <input type="checkbox" id="cfg_tx0" onchange="updateField('tx0', this.checked)"> chain0 (Vertical / H)
+                                        </label>
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" id="cfg_tx1" onchange="updateField('tx1', this.checked)"> chain1 (Horizontal / V)
+                                        </label>
+                                    </div>
+                                    <div>
+                                        <div class="font-semibold text-gray-700 mb-1">Rx Chains (Penerimaan):</div>
+                                        <label class="flex items-center gap-2 cursor-pointer mb-1">
+                                            <input type="checkbox" id="cfg_rx0" onchange="updateField('rx0', this.checked)"> chain0 (Vertical / H)
+                                        </label>
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" id="cfg_rx1" onchange="updateField('rx1', this.checked)"> chain1 (Horizontal / V)
+                                        </label>
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('ht_gi')">
+                                <label class="col-span-4 text-right text-gray-700">Guard Interval:</label>
+                                <div class="col-span-8">
+                                    <select id="cfg_gi" onchange="updateField('gi', this.value)" class="winbox-input w-44">
+                                        <option value="any">any (Short GI 400ns - Cepat)</option>
+                                        <option value="long">long (800ns - Lebih Tahan Pantulan)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 5: TX POWER -->
+                        <div id="panel-txpower" class="winbox-panel p-3 space-y-2.5 hidden">
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('tx_mode')">
+                                <label class="col-span-4 text-right text-gray-700">Tx Power Mode:</label>
+                                <div class="col-span-8">
+                                    <select id="cfg_txmode" onchange="updateField('txmode', this.value)" class="winbox-input w-48">
+                                        <option value="default">default (Otomatis Aman)</option>
+                                        <option value="all-rates-fixed">all-rates-fixed (Manual dBm)</option>
+                                        <option value="card-rates">card-rates</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field-highlight grid grid-cols-12 items-center gap-2" onclick="focusGuide('tx_power')">
+                                <label class="col-span-4 text-right text-gray-700">Tx Power:</label>
+                                <div class="col-span-8 flex items-center gap-2">
+                                    <input type="number" min="1" max="31" id="cfg_txpower" oninput="updateField('txpower', this.value)" class="winbox-input w-20">
+                                    <span class="text-gray-600">dBm (NetMetal Max 31 dBm / 1300mW)</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-amber-50 border border-amber-300 text-amber-900 p-2 rounded text-[11px]">
+                                <b>Peringatan Hardware:</b> Jangan memaksa Tx Power ke 30+ dBm pada modulasi tinggi (MCS9 / 256-QAM) karena dapat menimbulkan distorsi sinyal dan menurunkan CCQ. Ideal di angka <b>18–23 dBm</b>.
+                            </div>
+                        </div>
+
+                        <!-- TAB 6: BRIDGE & STATIC IP -->
+                        <div id="panel-static" class="winbox-panel p-3 space-y-2.5 hidden">
+                            <fieldset class="winbox-fieldset field-highlight" onclick="focusGuide('st_bridge')">
+                                <legend class="winbox-legend">1. Interface Bridge (Transparent Layer-2 PTP)</legend>
+                                <div class="flex flex-wrap items-center gap-4 pt-1">
+                                    <label class="flex items-center gap-1.5 cursor-pointer">
+                                        <input type="checkbox" id="cfg_br_ether1" onchange="updateField('br_ether1', this.checked)"> Port: <b>ether1 / sfp1</b>
+                                    </label>
+                                    <label class="flex items-center gap-1.5 cursor-pointer">
+                                        <input type="checkbox" id="cfg_br_wlan1" onchange="updateField('br_wlan1', this.checked)"> Port: <b>wlan1</b>
+                                    </label>
+                                    <span class="text-[11px] text-gray-600">(Bridge: <code>bridge1</code>)</span>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="winbox-fieldset field-highlight" onclick="focusGuide('st_ip')">
+                                <legend class="winbox-legend">2. IP &rarr; Addresses (Manajemen Static IP)</legend>
+                                <div class="space-y-2 pt-1">
+                                    <div class="grid grid-cols-12 items-center gap-2">
+                                        <label class="col-span-4 text-right text-gray-700">Address / Prefix:</label>
+                                        <div class="col-span-8">
+                                            <input type="text" id="cfg_ip_addr" oninput="updateField('ip_addr', this.value)" class="winbox-input w-44 mono-font">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-12 items-center gap-2">
+                                        <label class="col-span-4 text-right text-gray-700">Interface:</label>
+                                        <div class="col-span-8">
+                                            <select id="cfg_ip_iface" onchange="updateField('ip_iface', this.value)" class="winbox-input w-44">
+                                                <option value="bridge1">bridge1 (Rekomendasi)</option>
+                                                <option value="ether1">ether1</option>
+                                                <option value="wlan1">wlan1</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-12 items-center gap-2">
+                                        <label class="col-span-4 text-right text-gray-700">Gateway (Opsional):</label>
+                                        <div class="col-span-8">
+                                            <input type="text" id="cfg_ip_gw" oninput="updateField('ip_gw', this.value)" class="winbox-input w-44 mono-font">
+                                        </div>
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </div>
+
+                        <!-- TAB 7: STATUS / REGISTRATION -->
+                        <div id="panel-status" class="winbox-panel p-3 space-y-2 hidden" onclick="focusGuide('status_tab')">
+                            <div id="statusConnectedView" class="space-y-1.5">
+                                <div class="grid grid-cols-12 items-center gap-2">
+                                    <span class="col-span-5 text-right text-gray-600">Status:</span>
+                                    <span class="col-span-7 font-bold text-emerald-700">connected-to-ess (NV2 Link Up)</span>
+                                </div>
+                                <div class="grid grid-cols-12 items-center gap-2">
+                                    <span class="col-span-5 text-right text-gray-600">Current Channel:</span>
+                                    <span id="stat_channel" class="col-span-7 mono-font font-semibold">5500/20-Ceee/ac(20dBm)</span>
+                                </div>
+                                <div class="grid grid-cols-12 items-center gap-2">
+                                    <span class="col-span-5 text-right text-gray-600">Tx / Rx Signal Strength:</span>
+                                    <span id="stat_signal" class="col-span-7 mono-font font-bold text-blue-800">-54 / -55 dBm</span>
+                                </div>
+                                <div class="grid grid-cols-12 items-center gap-2">
+                                    <span class="col-span-5 text-right text-gray-600">Signal To Noise (SNR):</span>
+                                    <span id="stat_snr" class="col-span-7 mono-font">52 dB</span>
+                                </div>
+                                <div class="grid grid-cols-12 items-center gap-2">
+                                    <span class="col-span-5 text-right text-gray-600">Tx / Rx CCQ:</span>
+                                    <span id="stat_ccq" class="col-span-7 mono-font font-bold text-emerald-700">99% / 100%</span>
+                                </div>
+                                <div class="grid grid-cols-12 items-center gap-2">
+                                    <span class="col-span-5 text-right text-gray-600">Tx / Rx Rate:</span>
+                                    <span id="stat_rate" class="col-span-7 mono-font font-semibold">866.7Mbps-80MHz/2S/SGI</span>
+                                </div>
+                                <div class="grid grid-cols-12 items-center gap-2">
+                                    <span class="col-span-5 text-right text-gray-600">NV2 TDMA Efficiency:</span>
+                                    <span class="col-span-7 mono-font">98% (2ms period, 10km cell)</span>
+                                </div>
+                            </div>
+
+                            <div id="statusDisconnectedView" class="hidden bg-red-50 border border-red-300 text-red-800 p-3 rounded space-y-1.5">
+                                <div class="font-bold flex items-center gap-1.5">
+                                    <span>⚠️</span> Status: searching-for-network / link-down
+                                </div>
+                                <p class="text-[11px]">Link PTP belum terhubung. Periksa daftar ketidakcocokan berikut:</p>
+                                <ul id="mismatchList" class="list-disc pl-5 text-[11px] font-medium space-y-0.5"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WinBox Right Side Action Buttons -->
+                    <div class="flex sm:flex-col gap-1.5 sm:w-24 shrink-0 pt-0 sm:pt-6">
+                        <button onclick="applyChangesToast()" class="winbox-btn font-semibold">OK</button>
+                        <button onclick="applyChangesToast()" class="winbox-btn">Apply</button>
+                        <button onclick="resetCurrentDevice()" class="winbox-btn">Reset</button>
+                        <div class="border-t border-gray-400 my-1 hidden sm:block"></div>
+                        <button onclick="simulateFreqScan()" class="winbox-btn">Scan...</button>
+                        <button onclick="selectTab('status')" class="winbox-btn">Registration</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Generated RouterOS Terminal Script Box -->
+            <div class="bg-slate-900 border border-slate-700 rounded-lg overflow-hidden shadow-lg">
+                <div class="bg-slate-800 px-3 py-2 border-b border-slate-700 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-200 mono-font">&gt;_ New Terminal (RouterOS Script Otomatis)</span>
+                    </div>
+                    <button onclick="copyCliScript()" id="btnCopyCli" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1 rounded border border-slate-600 transition">
+                        Salin Skrip CLI
+                    </button>
+                </div>
+                <pre id="cliOutput" class="p-3 text-xs mono-font text-emerald-400 overflow-x-auto leading-relaxed"></pre>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Interactive Indonesian Guide Panel (5 cols on lg) -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+            <!-- Contextual Guide Card -->
+            <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-4 sm:p-5 shadow-xl">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center font-bold text-sm">?</span>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-white">Panduan Konfigurasi PTP</h2>
+                            <p id="guideCategoryBadge" class="text-[11px] text-amber-400 font-medium">Tab: General &amp; Identitas Radio</p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded">Klik item di WinBox</span>
+                </div>
+
+                <!-- Dynamic Guide Content -->
+                <div id="guideContent" class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Quick Topology & Checklist Card -->
+            <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-4 shadow-xl space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                    <span>Checklist Koneksi PTP (AP ↔ Station)</span>
+                    <span id="checklistScore" class="text-emerald-400 font-bold">5/5 Cocok</span>
+                </h3>
+                <div id="checklistItems" class="space-y-1.5 text-xs">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Frequency Scan Modal (Simulated WinBox Scanner) -->
+    <div id="scanModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+        <div class="winbox-window winbox-font max-w-md w-full rounded-t-md overflow-hidden text-black">
+            <div class="winbox-titlebar px-3 py-1.5 flex items-center justify-between">
+                <span class="font-bold text-xs">Scanner / Frequency Usage &lt;wlan1&gt;</span>
+                <button onclick="closeScanModal()" class="w-5 h-5 bg-[#ece9d8] text-black font-bold border border-white rounded-xs flex items-center justify-center text-xs">×</button>
+            </div>
+            <div class="p-3 bg-[#f5f4ea] space-y-2.5">
+                <p class="text-[11px] text-gray-700">Pilih frekuensi dengan tingkat interferensi (<i>Noise/Usage</i>) paling rendah untuk PTP stabil:</p>
+                <div class="border border-gray-400 bg-white text-[11px]">
+                    <div class="grid grid-cols-4 bg-[#ece9d8] border-b border-gray-400 font-bold px-2 py-1">
+                        <span>Freq (MHz)</span>
+                        <span>Channel</span>
+                        <span>Usage</span>
+                        <span>Aksi</span>
+                    </div>
+                    <div class="divide-y divide-gray-200">
+                        <div class="grid grid-cols-4 items-center px-2 py-1.5">
+                            <span class="mono-font">5180</span>
+                            <span>Ch 36</span>
+                            <span class="text-red-600 font-bold">78% (Padat)</span>
+                            <button onclick="pickScannedFreq('5180')" class="winbox-btn py-0 px-2 text-[10px]">Pilih</button>
+                        </div>
+                        <div class="grid grid-cols-4 items-center px-2 py-1.5 bg-emerald-50/70">
+                            <span class="mono-font font-bold">5500</span>
+                            <span>Ch 100</span>
+                            <span class="text-emerald-700 font-bold">4% (Bersih)</span>
+                            <button onclick="pickScannedFreq('5500')" class="winbox-btn py-0 px-2 text-[10px]">Pilih</button>
+                        </div>
+                        <div class="grid grid-cols-4 items-center px-2 py-1.5">
+                            <span class="mono-font">5580</span>
+                            <span>Ch 116</span>
+                            <span class="text-emerald-700">11% (Bersih)</span>
+                            <button onclick="pickScannedFreq('5580')" class="winbox-btn py-0 px-2 text-[10px]">Pilih</button>
+                        </div>
+                        <div class="grid grid-cols-4 items-center px-2 py-1.5">
+                            <span class="mono-font">5745</span>
+                            <span>Ch 149</span>
+                            <span class="text-amber-600 font-bold">52% (Sedang)</span>
+                            <button onclick="pickScannedFreq('5745')" class="winbox-btn py-0 px-2 text-[10px]">Pilih</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="closeScanModal()" class="winbox-btn">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-intrusive Toast Notification -->
+    <div id="toastMsg" class="fixed bottom-4 right-4 bg-slate-900 border border-blue-500 text-white px-4 py-2.5 rounded-lg shadow-2xl text-xs font-medium hidden z-50 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toastText">Konfigurasi berhasil diterapkan!</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STATE MANAGEMENT (AP & STATION CONFIG)
+        // ==========================================
+        const defaultConfigs = {
+            ap: {
+                enabled: true,
+                name: 'wlan1-ptp-ap',
+                mtu: 1500,
+                l2mtu: 1600,
+                mac: '4C:5E:0C:A1:22:01',
+                arp: 'enabled',
+                mode: 'bridge',
+                band: '5ghz-a/n/ac',
+                width: '20/40/80mhz-Ceee',
+                freq: '5500',
+                ssid: 'PTP-NETMETAL-LINK',
+                radioname: 'NETMETAL-AP-TOWER',
+                protocol: 'nv2',
+                freqmode: 'superchannel',
+                country: 'indonesia',
+                install: 'outdoor',
+                nv2_tdma: 2,
+                nv2_radius: 10,
+                nv2_sec: true,
+                nv2_key: 'NetMetalPTP2026',
+                nv2_qos: 'default',
+                tx0: true,
+                tx1: true,
+                rx0: true,
+                rx1: true,
+                gi: 'any',
+                txmode: 'all-rates-fixed',
+                txpower: 20,
+                br_ether1: true,
+                br_wlan1: true,
+                ip_addr: '192.168.88.2/24',
+                ip_iface: 'bridge1',
+                ip_gw: '192.168.88.1'
+            },
+            station: {
+                enabled: true,
+                name: 'wlan1-ptp-station',
+                mtu: 1500,
+                l2mtu: 1600,
+                mac: '4C:5E:0C:A1:22:02',
+                arp: 'enabled',
+                mode: 'station-bridge',
+                band: '5ghz-a/n/ac',
+                width: '20/40/80mhz-Ceee',
+                freq: '5500',
+                ssid: 'PTP-NETMETAL-LINK',
+                radioname: 'NETMETAL-STN-CLIENT',
+                protocol: 'nv2',
+                freqmode: 'superchannel',
+                country: 'indonesia',
+                install: 'outdoor',
+                nv2_tdma: 2,
+                nv2_radius: 10,
+                nv2_sec: true,
+                nv2_key: 'NetMetalPTP2026',
+                nv2_qos: 'default',
+                tx0: true,
+                tx1: true,
+                rx0: true,
+                rx1: true,
+                gi: 'any',
+                txmode: 'all-rates-fixed',
+                txpower: 20,
+                br_ether1: true,
+                br_wlan1: true,
+                ip_addr: '192.168.88.3/24',
+                ip_iface: 'bridge1',
+                ip_gw: '192.168.88.1'
+            }
+        };
+
+        // Deep clone working state
+        let state = JSON.parse(JSON.stringify(defaultConfigs));
+        let activeRole = 'ap'; // 'ap' or 'station'
+        let activeTab = 'general';
+
+        // ==========================================
+        // 2. PANDUAN TEKNIS BAHASA INDONESIA
+        // ==========================================
+        const guides = {
+            tab_general: {
+                category: 'Tab: General (Identitas & MTU Interface)',
+                title: 'Pengaturan Dasar Interface Wireless (wlan1)',
+                body: `
+                    <p>Tab <b>General</b> mengatur identitas fisik kartu wireless 802.11ac pada MikroTik NetMetal 5.</p>
+                    <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+                        <li><b>Enabled:</b> Pastikan dicentang agar chip radio memancarkan/menerima sinyal.</li>
+                        <li><b>Name:</b> Beri nama deskriptif seperti <code>wlan1-ptp-ap</code> agar mudah dikenali di menu Bridge maupun Firewall.</li>
+                        <li><b>L2 MTU (1600):</b> Sangat penting jika link PTP ini akan melewatkan trafik <b>VLAN (802.1Q)</b> atau MPLS tanpa fragmentasi paket.</li>
+                    </ul>
+                `
+            },
+            gen_enabled: {
+                category: 'General → Status Interface',
+                title: 'Mengaktifkan Radio Wireless (Enable / Disable)',
+                body: `<p>Secara bawaan (default) setelah reset pabrik, interface <code>wlan1</code> pada MikroTik dalam keadaan <b>Disabled</b> (abu-abu). Klik centang <b>Enabled</b> agar radio aktif dan status berubah menjadi <b>R (Running)</b> saat terhubung.</p>`
+            },
+            gen_name: {
+                category: 'General → Name',
+                title: 'Penamaan Interface Wireless',
+                body: `<p>Anda dapat mengubah nama default <code>wlan1</code> menjadi <code>wlan1-ptp-ap</code> atau <code>wlan1-backhaul</code>. Perubahan nama ini tidak memutus koneksi radio, tetapi otomatis memperbarui referensi di menu <b>Bridge Ports</b>.</p>`
+            },
+            gen_mtu: {
+                category: 'General → MTU & L2 MTU',
+                title: 'Standar MTU 1500 & L2 MTU 1600',
+                body: `<p>Pertahankan <b>MTU = 1500</b> untuk paket IP standar dan <b>L2 MTU = 1600</b> agar header tambahan seperti VLAN tag (4 byte) atau PPPoE (8 byte) bisa lewat dengan mulus secara transparan.</p>`
+            },
+            gen_type: { category: 'General → Hardware Type', title: 'Chipset NetMetal 5 (QCA9882)', body: `<p>NetMetal 5 (RB922UAGS-5HPacD) menggunakan chipset <b>Atheros AR9888 / QCA9882</b> 2x2 MIMO 802.11ac dengan daya pancar tinggi hingga 1300mW (31 dBm) dan konektor RP-SMA untuk antena dish.</p>` },
+            gen_l2mtu: { category: 'General → L2 MTU', title: 'Layer-2 Maximum Transmission Unit', body: `<p>L2 MTU 1600 byte menjamin frame Ethernet berukuran penuh beserta tag VLAN dapat ditransmisikan melewati bridge wireless tanpa terpotong.</p>` },
+            gen_mac: { category: 'General → MAC Address', title: 'Alamat Fisik Radio', body: `<p>MAC Address unik bawaan pabrik pada modul wireless. Digunakan oleh protokol NV2 maupun Access List untuk mengunci koneksi agar hanya perangkat tertentu yang boleh terhubung.</p>` },
+            gen_arp: { category: 'General → ARP', title: 'Address Resolution Protocol', body: `<p>Biarkan pada pengaturan <b>enabled</b> agar perangkat dapat memetakan IP Address ke MAC Address di jaringan lokal.</p>` },
+
+            tab_wireless: {
+                category: 'Tab: Wireless (Parameter Utama PTP)',
+                title: 'Konfigurasi Inti Point-to-Point (PTP)',
+                body: `
+                    <p>Tab <b>Wireless</b> adalah bagian paling krusial agar sisi AP dan Station dapat saling mengunci sinyal:</p>
+                    <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+                        <li><b>Mode:</b> Gunakan <code>bridge</code> pada sisi pemancar (AP) dan <code>station-bridge</code> pada sisi penerima (Station).</li>
+                        <li><b>Protocol:</b> Pilih <code>nv2</code> untuk link outdoor jarak jauh agar throughput tinggi dan ping stabil.</li>
+                        <li><b>SSID &amp; Frequency:</b> Harus <b>100% sama</b> antara sisi AP dan Station.</li>
+                    </ul>
+                `
+            },
+            wl_mode: {
+                category: 'Wireless → Mode (Paling Penting)',
+                title: 'Perbedaan Mode "bridge" dan "station-bridge"',
+                body: `
+                    <p>Untuk koneksi <b>Point-to-Point (PTP)</b> antar sesama perangkat MikroTik:</p>
+                    <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+                        <li><b>Sisi 1 (AP / Pemancar):</b> Pilih mode <b><code>bridge</code></b>. Mode ini khusus untuk 1 klien PTP (lebih efisien dibanding <code>ap-bridge</code> yang ditujukan untuk banyak klien/PTMP).</li>
+                        <li><b>Sisi 2 (Station / Penerima):</b> Pilih mode <b><code>station-bridge</code></b>. Mode ini mendukung <i>transparent Layer-2 bridging</i> penuh sehingga MAC Address perangkat di belakang Station tetap terbaca asli di sisi AP.</li>
+                    </ul>
+                `
+            },
+            wl_band: {
+                category: 'Wireless → Band',
+                title: 'Memilih Band 5GHz-A/N/AC',
+                body: `<p>NetMetal 5 mendukung standar <b>802.11ac</b>. Pilih <b><code>5GHz-A/N/AC</code></b> agar perangkat dapat menggunakan modulasi tertinggi (256-QAM) dengan kecepatan hingga 866.7 Mbps.</p>`
+            },
+            wl_width: {
+                category: 'Wireless → Channel Width',
+                title: 'Lebar Pita Frekuensi (20 / 40 / 80 MHz)',
+                body: `
+                    <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+                        <li><b>20MHz:</b> Paling tahan interferensi, cocok untuk jarak sangat jauh (&gt;15 km) atau area kota yang padat sinyal.</li>
+                        <li><b>20/40MHz Ce:</b> Keseimbangan terbaik antara kecepatan (~300-400 Mbps) dan kestabilan sinyal.</li>
+                        <li><b>20/40/80MHz Ceee:</b> Kapasitas maksimal (~500-866 Mbps), gunakan jika spektrum frekuensi benar-benar bersih.</li>
+                    </ul>
+                `
+            },
+            wl_freq: {
+                category: 'Wireless → Frequency & Scan',
+                title: 'Menentukan Frekuensi Kerja yang Bersih',
+                body: `<p>Gunakan tombol <b>Freq. Usage / Scan</b> untuk mencari kanal yang paling sepi interferensi. Pastikan nilai <b>Frequency (MHz)</b> pada AP dan Station diisi angka yang sama (misal <code>5500</code>) agar Station langsung terkoneksi tanpa menunggu proses scanning lama.</p>`
+            },
+            wl_ssid: {
+                category: 'Wireless → SSID',
+                title: 'Nama Jaringan Wireless (SSID)',
+                body: `<p>SSID bersifat <i>case-sensitive</i> (besar-kecil huruf berpengaruh). Contoh: <code>PTP-NETMETAL-LINK</code>. Harus sama persis di kedua sisi.</p>`
+            },
+            wl_radioname: {
+                category: 'Wireless → Radio Name',
+                title: 'Identitas Nama Radio di Registration Table',
+                body: `<p>Berbeda dengan SSID, <b>Radio Name</b> boleh berbeda antara AP dan Station (misal <code>NETMETAL-AP</code> dan <code>NETMETAL-STN</code>) untuk memudahkan identifikasi saat monitoring di menu <i>Registration</i> atau <i>Neighbor</i>.</p>`
+            },
+            wl_protocol: {
+                category: 'Wireless → Wireless Protocol (NV2)',
+                title: 'Mengapa Harus Menggunakan NV2 untuk PTP?',
+                body: `
+                    <p>MikroTik menyediakan protokol eksklusif <b>NV2 (Nstreme Version 2)</b> berbasis <b>TDMA (Time Division Multiple Access)</b>:</p>
+                    <ul class="list-disc pl-4 space-y-1 text-slate-300">
+                        <li>Menghilangkan tabrakan paket (<i>packet collision</i>) pada jarak jauh.</li>
+                        <li>Latensi (ping) jauh lebih stabil dibandingkan 802.11 standar.</li>
+                        <li><b>Wajib sama</b> di sisi AP dan Station (jika AP diset <code>nv2</code>, Station juga harus <code>nv2</code>).</li>
+                    </ul>
+                `
+            },
+            wl_country: {
+                category: 'Wireless → Frequency Mode & Country',
+                title: 'Pengaturan Regulasi & Superchannel',
+                body: `<p>Pilih <code>regulatory-domain</code> dengan country <code>indonesia</code> untuk mematuhi aturan frekuensi resmi (5.725–5.825 GHz), atau gunakan <code>superchannel</code> di area terpencil jika membutuhkan kanal frekuensi tambahan.</p>`
+            },
+            wl_install: {
+                category: 'Wireless → Installation',
+                title: 'Mode Instalasi Outdoor',
+                body: `<p>Pilih <b><code>outdoor</code></b> karena NetMetal 5 dipasang di luar ruangan menggunakan antena parabolic dish / sectoral. Ini menyesuaikan profil DFS dan regulasi kanal luar ruangan.</p>`
+            },
+
+            tab_nv2: {
+                category: 'Tab: NV2 (TDMA & Keamanan Link)',
+                title: 'Optimasi Protokol NV2 TDMA',
+                body: `
+                    <p>Tab <b>NV2</b> mengatur pembagian waktu kirim-terima data secara presisi berdasarkan jarak antena:</p>
+                    <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+                        <li><b>Cell Radius:</b> Sesuaikan dengan jarak fisik antar antena (misal jarak 7 km, isi <code>10</code> km).</li>
+                        <li><b>NV2 Security:</b> Centang dan isi <b>Preshared Key</b> yang sama di AP dan Station untuk keamanan enkripsi hardware.</li>
+                    </ul>
+                `
+            },
+            nv2_tdma: {
+                category: 'NV2 → TDMA Period Size',
+                title: 'Ukuran Slot Waktu TDMA (ms)',
+                body: `<p>Nilai default <b>2 ms</b> memberikan keseimbangan terbaik antara latensi (ping ~1-3 ms) dan throughput tinggi. Untuk jarak di atas 25 km, dapat dinaikkan menjadi 3–4 ms.</p>`
+            },
+            nv2_radius: {
+                category: 'NV2 → Cell Radius (km)',
+                title: 'Kalibrasi Jarak Maksimal Link (ACK Timeout)',
+                body: `<p><b>Cell Radius</b> menentukan berapa lama radio menunggu sinyal balasan dari lawan bicaranya. Isi nilai sedikit lebih besar dari jarak aktual (contoh: jarak 6 km &rarr; isi <b>10 km</b>). Jangan mengisi terlalu besar (misal 100 km untuk jarak 2 km) karena akan membuang waktu tunggu TDMA.</p>`
+            },
+            nv2_sec: {
+                category: 'NV2 → Security & Preshared Key',
+                title: 'Enkripsi Khusus Protokol NV2',
+                body: `<p>Saat menggunakan protokol <b>NV2</b>, profil keamanan WPA2 biasa diabaikan. Sebagai gantinya, aktifkan <b>NV2 Security</b> dan samakan <b>Preshared Key</b> antara AP dan Station.</p>`
+            },
+            nv2_key: {
+                category: 'NV2 → Preshared Key',
+                title: 'Kunci Sandi Koneksi NV2',
+                body: `<p>Masukkan kata sandi minimal 8 karakter. Jika Preshared Key berbeda antara AP dan Station, status koneksi akan gagal (tidak terhubung).</p>`
+            },
+            nv2_qos: {
+                category: 'NV2 → QoS Policy',
+                title: 'Prioritas Paket Data NV2',
+                body: `<p>Pilih <code>default</code> untuk penggunaan internet umum, atau <code>frame-priority</code> jika jalur PTP ini membawa trafik sensitif waktu seperti VoIP/SIP atau video streaming real-time.</p>`
+            },
+
+            tab_ht: {
+                category: 'Tab: HT (High Throughput / 2x2 MIMO)',
+                title: 'Aktivasi Dual-Chain Polarisasi H & V',
+                body: `<p>NetMetal 5 memiliki 2 konektor antena (<b>Chain 0</b> dan <b>Chain 1</b>) untuk polarisasi Horizontal dan Vertical. Pastikan keempat kotak Tx/Rx dicentang agar kecepatan penuh 2x2 MIMO aktif.</p>`
+            },
+            ht_chains: {
+                category: 'HT → Tx/Rx Chains 0 & 1',
+                title: 'Wajib Aktifkan Chain 0 dan Chain 1',
+                body: `<p>Jika hanya Chain 0 yang dicentang, kecepatan maksimum turun separuh (menjadi 1x1 SISO). Pastikan <b>Tx Chain 0 &amp; 1</b> serta <b>Rx Chain 0 &amp; 1</b> semuanya tercentang pada kabel pigtail antena dual-polarity.</p>`
+            },
+            ht_gi: {
+                category: 'HT → Guard Interval',
+                title: 'Short GI vs Long GI',
+                body: `<p>Pilih <b><code>any</code></b> agar radio otomatis menggunakan <i>Short Guard Interval</i> (400ns) untuk kecepatan maksimal saat sinyal bersih, dan otomatis beralih ke <i>Long GI</i> (800ns) jika terjadi pantulan sinyal.</p>`
+            },
+
+            tab_txpower: {
+                category: 'Tab: Tx Power (Daya Pancar Radio)',
+                title: 'Mengatur Daya Pancar Tanpa Merusak Kualitas Sinyal',
+                body: `<p>Daya pancar yang terlalu tinggi justru menyebabkan distorsi pada amplifier radio dan menurunkan nilai CCQ. Gunakan mode <code>all-rates-fixed</code> di kisaran <b>18–22 dBm</b>.</p>`
+            },
+            tx_mode: {
+                category: 'Tx Power → Tx Power Mode',
+                title: 'Mode Pengaturan Daya Pancar',
+                body: `<p>Gunakan <b><code>all-rates-fixed</code></b> agar daya pancar stabil di semua level modulasi (MCS0 hingga MCS9), sehingga kecepatan tinggi 256-QAM tetap bertahan stabil.</p>`
+            },
+            tx_power: {
+                category: 'Tx Power → Nilai dBm',
+                title: 'Target Sinyal Ideal (-50 s/d -60 dBm)',
+                body: `<p>Atur Tx Power sekitar <b>20 dBm</b>. Jika sinyal penerima terlalu kuat (misalnya -35 dBm pada jarak dekat), turunkan Tx Power agar tidak terjadi saturasi (<i>over-signal</i>).</p>`
+            },
+
+            tab_static: {
+                category: 'Tab: Bridge & Static IP',
+                title: 'Konfigurasi Bridge Transparan & IP Manajemen',
+                body: `<p>Agar jaringan dari router utama mengalir transparan ke lokasi seberang tanpa NAT ganda, masukkan <code>ether1</code> dan <code>wlan1</code> ke dalam satu <b>Bridge</b>, lalu pasang IP Static pada interface <code>bridge1</code>.</p>`
+            },
+            st_bridge: {
+                category: 'Bridge → Ports',
+                title: 'Menyatukan ether1 dan wlan1 dalam Bridge',
+                body: `<p>Dengan memasukkan <b>ether1</b> (kabel LAN/PoE) dan <b>wlan1</b> (radio PTP) ke <code>bridge1</code>, perangkat NetMetal berfungsi layaknya "kabel LAN nirkabel" yang sangat panjang.</p>`
+            },
+            st_ip: {
+                category: 'IP → Addresses (Static IP)',
+                title: 'Pemberian IP Static untuk Remote WinBox',
+                body: `<p>Berikan IP dalam satu subnet yang sama agar kedua perangkat mudah diakses dari jaringan lokal: misalnya AP menggunakan <code>192.168.88.2/24</code> dan Station menggunakan <code>192.168.88.3/24</code>.</p>`
+            },
+
+            status_tab: {
+                category: 'Tab: Status & Parameter Kualitas Link',
+                title: 'Membaca Indikator Kesehatan Link PTP',
+                body: `
+                    <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+                        <li><b>Signal Strength:</b> Ideal berada di rentang <b>-50 dBm hingga -62 dBm</b>. Selisih antara Chain 0 dan Chain 1 sebaiknya tidak lebih dari 3 dB (menandakan pointing antena sejajar).</li>
+                        <li><b>CCQ (Client Connection Quality):</b> Harus berada di atas <b>95%–100%</b>. Jika CCQ rendah (&lt;75%), periksa arah pointing antena atau ganti frekuensi yang lebih bersih.</li>
+                        <li><b>SNR:</b> Rasio sinyal terhadap noise minimal <b>&gt;35 dB</b> untuk modulasi 802.11ac (MCS9).</li>
+                    </ul>
+                `
+            }
+        };
+
+        // ==========================================
+        // 3. UI RENDERING & LOGIC
+        // ==========================================
+        function switchDeviceRole(role) {
+            activeRole = role;
+            const btnAP = document.getElementById('btnRoleAP');
+            const btnSt = document.getElementById('btnRoleStation');
+
+            if (role === 'ap') {
+                btnAP.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-blue-600 text-white shadow';
+                btnSt.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+            } else {
+                btnSt.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-amber-600 text-white shadow';
+                btnAP.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+            }
+
+            syncFormWithState();
+            evaluateLinkAndUI();
+        }
+
+        function selectTab(tabName) {
+            activeTab = tabName;
+            const tabs = ['general', 'wireless', 'nv2', 'ht', 'txpower', 'static', 'status'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('active', t === tabName);
+                document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tabName);
+            });
+
+            if (tabName === 'status') {
+                focusGuide('status_tab');
+            } else {
+                focusGuide(`tab_${tabName}`);
+            }
+        }
+
+        function focusGuide(guideKey) {
+            const g = guides[guideKey] || guides.tab_general;
+            document.getElementById('guideCategoryBadge').textContent = g.category;
+            document.getElementById('guideContent').innerHTML = `
+                <h3 class="text-base font-bold text-white">${g.title}</h3>
+                <div class="space-y-2 text-slate-200">${g.body}</div>
+            `;
+        }
+
+        function syncFormWithState() {
+            const c = state[activeRole];
+            const roleLabel = activeRole === 'ap' ? 'AP BRIDGE' : 'STATION BRIDGE';
+            document.getElementById('winboxWindowTitle').textContent = `Interface <${c.name}> — [${roleLabel} - ${c.radioname}]`;
+            document.getElementById('winboxIdentityBadge').textContent = c.ip_addr.split('/')[0];
+            document.getElementById('quickModeBadge').textContent = c.mode;
+
+            // General
+            document.getElementById('cfg_enabled').checked = c.enabled;
+            document.getElementById('cfg_name').value = c.name;
+            document.getElementById('cfg_mtu').value = c.mtu;
+            document.getElementById('cfg_l2mtu').value = c.l2mtu;
+            document.getElementById('cfg_mac').value = c.mac;
+            document.getElementById('cfg_arp').value = c.arp;
+
+            // Wireless
+            document.getElementById('cfg_mode').value = c.mode;
+            document.getElementById('cfg_band').value = c.band;
+            document.getElementById('cfg_width').value = c.width;
+            document.getElementById('cfg_freq').value = c.freq;
+            document.getElementById('cfg_ssid').value = c.ssid;
+            document.getElementById('cfg_radioname').value = c.radioname;
+            document.getElementById('cfg_protocol').value = c.protocol;
+            document.getElementById('cfg_freqmode').value = c.freqmode;
+            document.getElementById('cfg_country').value = c.country;
+            document.getElementById('cfg_install').value = c.install;
+
+            // NV2
+            document.getElementById('cfg_nv2_tdma').value = c.nv2_tdma;
+            document.getElementById('cfg_nv2_radius').value = c.nv2_radius;
+            document.getElementById('cfg_nv2_sec').checked = c.nv2_sec;
+            document.getElementById('cfg_nv2_key').value = c.nv2_key;
+            document.getElementById('cfg_nv2_qos').value = c.nv2_qos;
+
+            // HT
+            document.getElementById('cfg_tx0').checked = c.tx0;
+            document.getElementById('cfg_tx1').checked = c.tx1;
+            document.getElementById('cfg_rx0').checked = c.rx0;
+            document.getElementById('cfg_rx1').checked = c.rx1;
+            document.getElementById('cfg_gi').value = c.gi;
+
+            // Tx Power
+            document.getElementById('cfg_txmode').value = c.txmode;
+            document.getElementById('cfg_txpower').value = c.txpower;
+
+            // Bridge & Static IP
+            document.getElementById('cfg_br_ether1').checked = c.br_ether1;
+            document.getElementById('cfg_br_wlan1').checked = c.br_wlan1;
+            document.getElementById('cfg_ip_addr').value = c.ip_addr;
+            document.getElementById('cfg_ip_iface').value = c.ip_iface;
+            document.getElementById('cfg_ip_gw').value = c.ip_gw;
+        }
+
+        function updateField(key, value) {
+            state[activeRole][key] = value;
+            if (key === 'name' || key === 'radioname' || key === 'ip_addr' || key === 'mode') {
+                const c = state[activeRole];
+                const roleLabel = activeRole === 'ap' ? 'AP BRIDGE' : 'STATION BRIDGE';
+                document.getElementById('winboxWindowTitle').textContent = `Interface <${c.name}> — [${roleLabel} - ${c.radioname}]`;
+                document.getElementById('winboxIdentityBadge').textContent = c.ip_addr.split('/')[0];
+                document.getElementById('quickModeBadge').textContent = c.mode;
+            }
+            evaluateLinkAndUI();
+        }
+
+        // ==========================================
+        // 4. LINK DIAGNOSTIC & CLI GENERATOR
+        // ==========================================
+        function evaluateLinkAndUI() {
+            const ap = state.ap;
+            const st = state.station;
+            const mismatches = [];
+
+            // Check 1: Radios enabled
+            const radiosEnabled = ap.enabled && st.enabled;
+            if (!ap.enabled) mismatches.push('Interface AP (wlan1) dalam kondisi Disabled.');
+            if (!st.enabled) mismatches.push('Interface Station (wlan1) dalam kondisi Disabled.');
+
+            // Check 2: Valid AP / Station Modes
+            const validApMode = (ap.mode === 'bridge' || ap.mode === 'ap-bridge');
+            const validStMode = (st.mode === 'station-bridge' || st.mode === 'station');
+            const validModes = validApMode && validStMode;
+            if (!validApMode) mismatches.push(`Sisi AP memakai mode "${ap.mode}" (seharusnya "bridge").`);
+            if (!validStMode) mismatches.push(`Sisi Station memakai mode "${st.mode}" (seharusnya "station-bridge").`);
+
+            // Check 3: SSID Match
+            const ssidMatch = ap.ssid.trim() !== '' && ap.ssid === st.ssid;
+            if (!ssidMatch) mismatches.push(`SSID tidak sama: AP ("${ap.ssid}") vs Station ("${st.ssid}").`);
+
+            // Check 4: Frequency Match
+            const freqMatch = ap.freq === st.freq;
+            if (!freqMatch) mismatches.push(`Frequency berbeda: AP (${ap.freq} MHz) vs Station (${st.freq} MHz).`);
+
+            // Check 5: Protocol & NV2 Key Match
+            const protoMatch = ap.protocol === st.protocol || ap.protocol === 'nv2-nstreme-802.11' || st.protocol === 'nv2-nstreme-802.11';
+            if (!protoMatch) mismatches.push(`Wireless Protocol berbeda: AP (${ap.protocol}) vs Station (${st.protocol}).`);
+
+            let nv2KeyMatch = true;
+            if ((ap.protocol === 'nv2' || st.protocol === 'nv2') && (ap.nv2_sec || st.nv2_sec)) {
+                if (ap.nv2_sec !== st.nv2_sec || ap.nv2_key !== st.nv2_key) {
+                    nv2KeyMatch = false;
+                    mismatches.push('NV2 Security / Preshared Key antara AP dan Station tidak cocok.');
+                }
+            }
+
+            const isConnected = mismatches.length === 0;
+
+            // Update Top Banner & Running Flag
+            const banner = document.getElementById('linkStatusBanner');
+            const led = document.getElementById('linkLed');
+            const summaryText = document.getElementById('linkSummaryText');
+            const metricsMini = document.getElementById('linkMetricsMini');
+            const runFlag = document.getElementById('ifaceRunningFlag');
+
+            // Calculate simulated signal & rate based on MIMO & Width
+            const currentDev = state[activeRole];
+            const isMimo2x2 = currentDev.tx0 && currentDev.tx1 && currentDev.rx0 && currentDev.rx1;
+            const rateStr = currentDev.width.includes('80mhz')
+                ? (isMimo2x2 ? '866.7Mbps-80MHz/2S/SGI' : '433.3Mbps-80MHz/1S/SGI')
+                : currentDev.width.includes('40mhz')
+                ? (isMimo2x2 ? '400Mbps-40MHz/2S/SGI' : '200Mbps-40MHz/1S/SGI')
+                : (isMimo2x2 ? '173.3Mbps-20MHz/2S/SGI' : '86.7Mbps-20MHz/1S/SGI');
+
+            const baseSig = -74 + Math.round(Number(currentDev.txpower) * 0.9);
+            const sigStr = isMimo2x2 ? `${baseSig} / ${baseSig - 1} dBm` : `${baseSig} dBm (1-Chain)`;
+
+            if (isConnected) {
+                banner.className = 'max-w-7xl mx-auto mt-3 px-3 py-2 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-950/80 border-emerald-700 text-emerald-200';
+                led.className = 'w-3 h-3 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_#34d399]';
+                summaryText.textContent = `PTP LINK CONNECTED (${ap.protocol.toUpperCase()}): ${ap.radioname} ↔ ${st.radioname} terhubung!`;
+                metricsMini.innerHTML = `<span>Signal: ${sigStr}</span><span>CCQ: ${isMimo2x2 ? '99%/100%' : '88%/90%'}</span><span>Rate: ${rateStr}</span>`;
+
+                runFlag.className = 'font-bold text-emerald-700 flex items-center gap-1';
+                runFlag.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-emerald-600"></span> R - running';
+
+                document.getElementById('statusConnectedView').classList.remove('hidden');
+                document.getElementById('statusDisconnectedView').classList.add('hidden');
+                document.getElementById('stat_channel').textContent = `${currentDev.freq}/${currentDev.width}/ac(${currentDev.txpower}dBm)`;
+                document.getElementById('stat_signal').textContent = sigStr;
+                document.getElementById('stat_ccq').textContent = isMimo2x2 ? '99% / 100%' : '88% / 90%';
+                document.getElementById('stat_rate').textContent = rateStr;
+            } else {
+                banner.className = 'max-w-7xl mx-auto mt-3 px-3 py-2 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-red-950/80 border-red-700 text-red-200';
+                led.className = 'w-3 h-3 rounded-full bg-red-500 shrink-0 animate-ping';
+                summaryText.textContent = `PTP LINK DISCONNECTED: ${mismatches[0]}`;
+                metricsMini.innerHTML = `<span>Signal: Searching...</span><span>CCQ: 0%</span><span>Rate: ---</span>`;
+
+                runFlag.className = 'font-bold text-red-700 flex items-center gap-1';
+                runFlag.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-red-600"></span> not running';
+
+                document.getElementById('statusConnectedView').classList.add('hidden');
+                document.getElementById('statusDisconnectedView').classList.remove('hidden');
+                document.getElementById('mismatchList').innerHTML = mismatches.map(m => `<li>${m}</li>`).join('');
+            }
+
+            // Update Checklist Card
+            const checks = [
+                { label: 'Status Radio AP & Station Aktif', ok: radiosEnabled },
+                { label: 'Mode Pair (AP: bridge ↔ Station: station-bridge)', ok: validModes },
+                { label: `SSID Identik (${ap.ssid})`, ok: ssidMatch },
+                { label: `Frekuensi Sama (${ap.freq} MHz)`, ok: freqMatch },
+                { label: `Protokol & NV2 Key Cocok (${ap.protocol})`, ok: protoMatch && nv2KeyMatch }
+            ];
+            const passedCount = checks.filter(x => x.ok).length;
+            document.getElementById('checklistScore').textContent = `${passedCount}/5 Cocok`;
+            document.getElementById('checklistScore').className = passedCount === 5 ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold';
+
+            document.getElementById('checklistItems').innerHTML = checks.map(chk => `
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-slate-900/70 border ${chk.ok ? 'border-emerald-800/60 text-slate-200' : 'border-red-800/60 text-red-300'}">
+                    <span>${chk.label}</span>
+                    <span class="font-bold">${chk.ok ? '✓ OK' : '✗ Cek'}</span>
+                </div>
+            `).join('');
+
+            // Generate Live RouterOS CLI Script
+            generateCliScript();
+        }
+
+        function generateCliScript() {
+            const c = state[activeRole];
+            const txChains = [c.tx0 ? '0' : null, c.tx1 ? '1' : null].filter(Boolean).join(',') || 'none';
+            const rxChains = [c.rx0 ? '0' : null, c.rx1 ? '1' : null].filter(Boolean).join(',') || 'none';
+
+            let script = `# Konfigurasi MikroTik NetMetal 5 (${activeRole === 'ap' ? 'SISI 1: AP BRIDGE' : 'SISI 2: STATION BRIDGE'})\n`;
+            script += `/system identity set name="${c.radioname}"\n\n`;
+            script += `# 1. Setup Bridge & Ports (Transparent Layer-2)\n`;
+            script += `/interface bridge add name=bridge1 protocol-mode=rstp\n`;
+            if (c.br_ether1) script += `/interface bridge port add bridge=bridge1 interface=ether1\n`;
+            if (c.br_wlan1) script += `/interface bridge port add bridge=bridge1 interface=${c.name}\n`;
+
+            script += `\n# 2. Konfigurasi Wireless PTP & NV2\n`;
+            script += `/interface wireless set [ find default-name=wlan1 ] name="${c.name}" \\\n`;
+            script += `    disabled=${c.enabled ? 'no' : 'yes'} mode=${c.mode} band=${c.band} \\\n`;
+            script += `    channel-width=${c.width} frequency=${c.freq} ssid="${c.ssid}" \\\n`;
+            script += `    radio-name="${c.radioname}" wireless-protocol=${c.protocol} \\\n`;
+            script += `    frequency-mode=${c.freqmode} country=${c.country} installation=${c.install} \\\n`;
+            script += `    tdma-period-size=${c.nv2_tdma} nv2-cell-radius=${c.nv2_radius} \\\n`;
+            script += `    nv2-security=${c.nv2_sec ? 'enabled' : 'disabled'} nv2-preshared-key="${c.nv2_key}" \\\n`;
+            script += `    tx-chains=${txChains} rx-chains=${rxChains} guard-interval=${c.gi} \\\n`;
+            script += `    tx-power-mode=${c.txmode} tx-power=${c.txpower} l2mtu=${c.l2mtu}\n`;
+
+            script += `\n# 3. Setup IP Static Manajemen\n`;
+            script += `/ip address add address=${c.ip_addr} interface=${c.ip_iface}\n`;
+            if (c.ip_gw.trim() !== '') {
+                script += `/ip route add dst-address=0.0.0.0/0 gateway=${c.ip_gw}\n`;
+            }
+
+            document.getElementById('cliOutput').textContent = script;
+        }
+
+        // ==========================================
+        // 5. HELPER ACTIONS (SCAN, PRESET, COPY)
+        // ==========================================
+        function simulateFreqScan() {
+            document.getElementById('scanModal').classList.remove('hidden');
+            document.getElementById('scanModal').classList.add('flex');
+        }
+
+        function closeScanModal() {
+            document.getElementById('scanModal').classList.add('hidden');
+            document.getElementById('scanModal').classList.remove('flex');
+        }
+
+        function pickScannedFreq(freq) {
+            state[activeRole].freq = freq;
+            syncFormWithState();
+            evaluateLinkAndUI();
+            closeScanModal();
+            showToast(`Frekuensi ${freq} MHz dipilih pada ${activeRole.toUpperCase()}!`);
+        }
+
+        function applyOptimalPTP() {
+            state = JSON.parse(JSON.stringify(defaultConfigs));
+            syncFormWithState();
+            evaluateLinkAndUI();
+            showToast('Setting optimal PTP (AP Bridge ↔ Station Bridge + NV2) diterapkan pada kedua sisi!');
+        }
+
+        function resetCurrentDevice() {
+            state[activeRole] = JSON.parse(JSON.stringify(defaultConfigs[activeRole]));
+            syncFormWithState();
+            evaluateLinkAndUI();
+            showToast(`Konfigurasi ${activeRole.toUpperCase()} dikembalikan ke setelan awal.`);
+        }
+
+        function applyChangesToast() {
+            evaluateLinkAndUI();
+            showToast(`Perubahan pada ${state[activeRole].radioname} telah disimpan (Apply/OK).`);
+        }
+
+        function copyCliScript() {
+            const text = document.getElementById('cliOutput').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Skrip RouterOS CLI berhasil disalin ke clipboard!');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toastMsg');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            syncFormWithState();
+            evaluateLinkAndUI();
+            focusGuide('tab_general');
+        };
+    </script>
+</body>
+</html>

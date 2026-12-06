@@ -1,257 +1,379 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MikroTik Script Generator- Vnet media</title>
-  <link rel="icon" type="image/png" href="img/favicon.png?v=2">
-  <link rel="shortcut icon" href="img/favicon.png?v=2">
-  <link rel="apple-touch-icon" href="img/favicon.png?v=2">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=55">
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KANDANG WEDUS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0f1c'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%233b82f6' stroke-width='3'/%3E%3Cpath d='M18 20L32 46L46 20' fill='none' stroke='%23ffffff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
   <style>
-    /* CSS tambahan untuk animasi dan tampilan toggle section.. */
-    .section-title {
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      user-select: none;
+    .grid-small {
+      background-size: 20px 20px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
     }
-    .section-title i.toggle-icon {
-      transition: transform 0.3s ease;
+
+    .bg-mode-dark {
+      background: linear-gradient(to bottom, #1d4ed8 0%, #091326 42%, #050507 100%);
     }
-    .section-title.collapsed i.toggle-icon {
-      transform: rotate(-90deg);
+
+    .bg-mode-orange {
+      background: linear-gradient(to bottom, #FF5E00 0%, #241005 42%, #050507 100%);
     }
-    .tools-grid {
-      overflow: hidden;
-      transition: max-height 0.4s ease, opacity 0.3s ease;
-      max-height: 1000px;
-      opacity: 1;
+
+    .card-surface-blue {
+      background: linear-gradient(135deg, rgba(10, 17, 36, 0.72) 0%, rgba(16, 29, 58, 0.56) 100%);
     }
-    .tools-grid.collapsed {
-      max-height: 0;
-      opacity: 0;
-      margin-top: 0;
-      margin-bottom: 0;
+
+    .card-surface-orange {
+      background: linear-gradient(135deg, rgba(24, 12, 5, 0.72) 0%, rgba(43, 18, 5, 0.56) 100%);
+    }
+
+    @keyframes neonPulseBlue {
+      0%, 100% {
+        box-shadow:
+          0 0 18px rgba(59, 130, 246, 0.35),
+          0 0 38px rgba(37, 99, 235, 0.22),
+          0 22px 55px rgba(0, 0, 0, 0.65),
+          inset 0 0 18px rgba(96, 165, 250, 0.12);
+      }
+      50% {
+        box-shadow:
+          0 0 26px rgba(96, 165, 250, 0.62),
+          0 0 56px rgba(59, 130, 246, 0.38),
+          0 22px 55px rgba(0, 0, 0, 0.65),
+          inset 0 0 26px rgba(147, 197, 253, 0.22);
+      }
+    }
+
+    @keyframes neonPulseOrange {
+      0%, 100% {
+        box-shadow:
+          0 0 18px rgba(255, 94, 0, 0.42),
+          0 0 40px rgba(255, 94, 0, 0.24),
+          0 22px 55px rgba(0, 0, 0, 0.65),
+          inset 0 0 18px rgba(255, 138, 61, 0.14);
+      }
+      50% {
+        box-shadow:
+          0 0 28px rgba(255, 115, 31, 0.72),
+          0 0 60px rgba(255, 94, 0, 0.42),
+          0 22px 55px rgba(0, 0, 0, 0.65),
+          inset 0 0 28px rgba(255, 179, 133, 0.24);
+      }
+    }
+
+    @keyframes shimmerSweep {
+      0% {
+        transform: translateX(-140%) skewX(-20deg);
+      }
+      45%, 100% {
+        transform: translateX(240%) skewX(-20deg);
+      }
+    }
+
+    @keyframes titleFloat {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-3px);
+      }
+    }
+
+    @keyframes bgIconDrift {
+      0%, 100% {
+        transform: scale(1) rotate(0deg);
+      }
+      50% {
+        transform: scale(1.05) rotate(2deg);
+      }
+    }
+
+    .card-glow-blue {
+      animation: neonPulseBlue 3.2s ease-in-out infinite;
+    }
+
+    .card-glow-orange {
+      animation: neonPulseOrange 3.2s ease-in-out infinite;
+    }
+
+    .card-shimmer {
+      position: absolute;
+      inset: 0;
+      width: 55%;
       pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.09) 50%,
+        transparent 100%
+      );
+      animation: shimmerSweep 4.8s ease-in-out infinite;
+    }
+
+    .title-anim {
+      animation: titleFloat 3.6s ease-in-out infinite;
+    }
+
+    .card-bg-icons {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      animation: bgIconDrift 7s ease-in-out infinite;
+    }
+
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+
+    .card-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .card-3d.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
     }
   </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="appShell" class="bg-mode-dark relative min-h-screen w-full overflow-hidden text-white flex flex-col justify-between p-5 sm:p-8 transition-colors duration-200">
 
-</head> 
-<body>
+    <div class="pointer-events-none fixed inset-0 grid-small"></div>
 
-  <div class="container">
-    <div class="header-banner">
-      <div class="header-title">⚡MikroTik NETWORK <span>TOOLS</span></div>
-      <div class="header-subtitle">easy config with generator tools. made for MikroTik RouterOS</div>
-    </div>
-
-    <!-- Live Search -->
-    <div class="search-box">
-      <input type="text" id="searchInput" class="search-input" placeholder="Search Tools...">
-      <button class="btn-clear" onclick="clearSearch()">Clear</button>
-    </div>
-
-    <!-- Bagian 1: FREE FAST MIKROTIK SCRIPT GENERATOR (Terbuka Default) -->
-    <div class="section-title" onclick="toggleSection('toolsContainer', this)">
-      <span>☰ FREE FAST MIKROTIK SCRIPT GENERATOR</span>
-      <i class="fa-solid fa-chevron-down toggle-icon"></i>
-    </div>
-    
-    <!-- DAFTAR LENGKAP 60+ TOOLS (Tanpa class collapsed agar terbuka) -->
-    <div class="tools-grid" id="toolsContainer">
-      <button class="tool-btn" onclick="openModal('addAdminUser')">
-        <span><i class="fa-solid fa-user-gear"></i> Add Admin User</span>
-        <span class="tag-free">free</span>
+    <header class="relative z-10 flex items-center justify-end max-w-4xl w-full mx-auto">
+      <button
+        id="themeSwitch"
+        type="button"
+        aria-label="Ganti mode warna"
+        class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#121316]/90 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:border-white/30 transition-colors cursor-pointer backdrop-blur-sm"
+      >
+        <span id="switchIcon" class="flex items-center justify-center text-blue-400">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </span>
+        <span id="switchLabel">Mode Dark</span>
       </button>
+    </header>
 
-      <button class="tool-btn" onclick="openModal('addIpAddress')">
-        <span><i class="fa-solid fa-network-wired"></i> Add IP Address</span>
-        <span class="tag-free">free</span>
-      </button>
+    <main class="relative z-10 flex flex-1 items-center justify-center my-6">
+      <div class="perspective-1200 w-full max-w-[390px]">
+        <div
+          id="flipCard"
+          role="button"
+          tabindex="0"
+          aria-pressed="false"
+          class="card-3d relative w-full h-[240px] cursor-pointer focus:outline-none rounded-2xl"
+        >
+          <div id="cardFront" class="card-face card-surface-blue card-glow-blue absolute inset-0 rounded-2xl border border-blue-400/50 p-7 flex flex-col items-center justify-center text-center gap-4 backdrop-blur-md">
+            <div class="card-bg-icons text-blue-300/20" aria-hidden="true">
+              <svg class="absolute -left-6 -bottom-6 w-36 h-36 -rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+                <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+                <circle cx="12" cy="12" r="2"></circle>
+                <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path>
+                <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"></path>
+              </svg>
+              <svg class="absolute right-4 top-3 w-20 h-20 rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="6" rx="2"></rect>
+                <rect x="2" y="14" width="20" height="6" rx="2"></rect>
+                <line x1="6" y1="7" x2="6.01" y2="7"></line>
+                <line x1="6" y1="17" x2="6.01" y2="17"></line>
+              </svg>
+              <svg class="absolute right-10 bottom-3 w-14 h-14 -rotate-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </div>
+            <div class="card-shimmer"></div>
+            <h1 id="frontTitle" class="title-anim relative z-10 text-3xl sm:text-4xl font-bold tracking-tight text-white drop-shadow-[0_0_14px_rgba(96,165,250,0.65)]">
+              KAMBING
+            </h1>
+            <a
+              id="frontMoreLink"
+              href="kambing"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="relative z-10 inline-flex items-center rounded-lg border border-blue-300/60 bg-blue-600/90 px-4 py-2 text-xs font-mono font-semibold text-white shadow-[0_0_16px_rgba(59,130,246,0.45)] hover:bg-blue-500 transition-colors"
+            >
+              More →
+            </a>
+          </div>
 
-      <button class="tool-btn" onclick="openModal('addIpPool')">
-        <span><i class="fa-solid fa-layer-group"></i> Add IP Pool</span>
-        <span class="tag-free">free</span>
-      </button>
-
-      <button class="tool-btn" onclick="openModal('cekmode')">
-        <span><i class="fa-solid fa-microchip"></i> Cek Mode Mikrotik</span>
-        <span class="tag-free">free</span>
-      </button>
-
-      <button class="tool-btn" onclick="openModal('updatemode')">
-        <span><i class="fa-solid fa-sliders"></i> Update Advance Mikrotik</span>
-        <span class="tag-free">free</span>
-      </button>
-
-      <button class="tool-btn" onclick="openModal('romon')">
-        <span><i class="fa-solid fa-diagram-project"></i> Tool Romon</span>
-        <span class="tag-free">free</span>
-      </button>
-
-      <button class="tool-btn" onclick="openModal('dhcpclient')">
-        <span><i class="fa-solid fa-diagram-project"></i> Dhcp-Client</span>
-        <span class="tag-free">free</span>
-      </button>
-
-      <button class="tool-btn" onclick="openModal('resetmik')">
-        <span><i class="fa-solid fa-diagram-project"></i> Reset</span>
-        <span class="tag-free">free</span>
-      </button>
-    </div>
-
-
-    
-    <!-- Bagian 2: TOOL MIKROTIK SCRIPT GENERATOR (Tertutup Default) -->
-    <div class="section-title" onclick="toggleSection('toolsContainer2', this)">
-      <span>☰ TOOL MIKROTIK SCRIPT GENERATOR</span>
-      <i class="fa-solid fa-chevron-down toggle-icon"></i>
-    </div>
-    
-    <div class="tools-grid" id="toolsContainer2">
-      <a href="ninja.html" class="tool-btn">
-        <span><i class="fa-solid fa-user-ninja"></i> Mikrotik Ninja</span>
-        <span class="tag-free">free</span>
-      </a>
-      
-      <a href="dns-failover.html" class="tool-btn">
-        <span><i class="fa-solid fa-user-ninja"></i> Generate Auto DNS Failover Script</span>
-        <span class="tag-free">free</span>
-      </a>
-    
-      <a href="mac-change.html" class="tool-btn">
-        <span><i class="fa-solid fa-user-ninja"></i> Generate Auto MAC Addres</span>
-        <span class="tag-free">free</span>
-      </a>
-
-     <a href="pcc.html" class="tool-btn">
-        <span><i class="fa-solid fa-scale-balanced"></i> Load Balance PCC</span>
-        <span class="tag-free">free</span>
-      </a>
-
-      <a href="rcf.html" class="tool-btn">
-        <span><i class="fa-solid fa-shield-halved"></i> Firewall RCF</span>
-        <span class="tag-free">free</span>
-      </a>
-
-      <button class="tool-btn" onclick="openModal('antiDdos')">
-        <span><i class="fa-solid fa-shield-cat"></i> Firewall Security 2</span>
-        <span class="tag-free">free</span>
-      </button>
-
-      <a href="ppp.html" class="tool-btn">
-        <span><i class="fa-brands fa-telegram"></i> Telegram PPPOE</span>
-        <span class="tag-free">free</span>
-      </a>
-
-     
-
-<a href="dns.html" class="tool-btn">
-    <span><i class="fa-solid fa-wifi"></i> DNS ISP</span>
-    <span class="tag-free">free</span>
-</a>
-
-<a href="olt.html" class="tool-btn">
-    <span><i class="fa-solid fa-bolt"></i> Setup OLT</span>
-    <span class="tag-free">free</span>
-</a>
-
-<a href="git.html" class="tool-btn">
-    <span><i class="fa-solid fa-bolt"></i> Git</span>
-    <span class="tag-free">free</span>
-</a>
-    </div>
-    <!-- Bagian 2: TOOL MIKROTIK SCRIPT GENERATOR (Tertutup Default) -->
-    <div class="section-title" onclick="toggleSection('toolsContainer2', this)">
-      <span>☰ RELIGI</span>
-      <i class="fa-solid fa-chevron-down toggle-icon"></i>
-    </div>
-    
-    <div class="tools-grid" id="toolsContainer2">
-      <a href="quran" class="tool-btn">
-        <span><i class="fa-solid fa-book-open"></i> QUR'AN ONLINE 1</span>
-        <span class="tag-free">free</span>
-      </a>
-     
-      
-      <a href="https://vnetmedia.my.id/quran" class="tool-btn">
-        <span><i class="fa-solid fa-book-open"></i> QUR'AN ONLINE 2</span>
-        <span class="tag-free">free</span>
-      </a>
-
-    </div>
-
-    <!-- Disclaimer -->
-    <div class="disclaimer-card">
-      <span class="disclaimer-tag">DISCLAIMER</span>
-      We are not responsible for any error, failure, damage or your router being locked due to intentional or accidental factors. Our Tool works independently, all problems that occur on your router are your own responsibility.
-    </div>
-
-    <div class="footer">
-      <div>© Copyright 2026 <strong>NETWORK-TOOLS.COM</strong> - All Rights Reserved.</div>
-      <div class="ip-info">
-        <span>IP Public: <strong id="userPublicIp">Loading...</strong></span> | 
-        <span>IP Local: <strong id="userLocalIp">Loading...</strong></span>
+          <div id="cardBack" class="card-face card-back card-surface-blue card-glow-blue absolute inset-0 rounded-2xl border border-blue-400/50 p-7 flex flex-col items-center justify-center text-center gap-3 backdrop-blur-md">
+            <div class="card-bg-icons text-blue-300/20" aria-hidden="true">
+              <svg class="absolute -right-6 -bottom-6 w-36 h-36 rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <svg class="absolute left-4 top-3 w-20 h-20 -rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                <line x1="12" y1="20" x2="12.01" y2="20"></line>
+              </svg>
+              <svg class="absolute left-12 bottom-3 w-14 h-14 rotate-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+            </div>
+            <div class="card-shimmer"></div>
+            <h2 id="backTitle" class="title-anim relative z-10 text-3xl sm:text-4xl font-bold tracking-tight text-white drop-shadow-[0_0_14px_rgba(96,165,250,0.65)]">
+              VNET MEDIA
+            </h2>
+            <a
+              id="backMoreLink"
+              href="https://vnetmedia.my.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="relative z-10 inline-flex items-center rounded-lg border border-blue-300/60 bg-blue-600/90 px-4 py-2 text-xs font-mono font-semibold text-white shadow-[0_0_16px_rgba(59,130,246,0.45)] hover:bg-blue-500 transition-colors"
+            >
+              More →
+            </a>
+          </div>
+        </div>
       </div>
-      <div>hits <span class="hit-counter">2,923,538</span></div>
-    </div>
+    </main>
+
+    <div class="h-4"></div>
   </div>
 
-  <!-- POPUP MODAL REUSABLE -->
-  <div class="modal-overlay" id="dynamicModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <span class="modal-title" id="modalTitle">Tool Title</span>
-        <button class="modal-close" onclick="closeModal()">✕</button>
-      </div>
-
-      <!-- View 1: Form Input -->
-      <div id="viewForm">
-        <div class="modal-body" id="modalBody"></div>
-        <div class="modal-footer">
-          <button class="btn-generate" onclick="generateScript()">GENERATE</button>
-        </div>
-      </div>
-
-      <!-- View 2: Script Output Result -->
-      <div id="viewResult" style="display: none;">
-        <div class="modal-body">
-          <div class="result-box" id="scriptCode"></div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn-generate" onclick="copyScript()">Copy Script</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- JAVASCRIPT LOGIC -->
-  <script src="logic.js"></script>
   <script>
-    // Fungsi untuk membuka/menutup section menu beserta animasi putar ikon
-    function toggleSection(containerId, element) {
-      const container = document.getElementById(containerId);
-      container.classList.toggle('collapsed');
-      element.classList.toggle('collapsed');
+    const appShell = document.getElementById('appShell');
+    const flipCard = document.getElementById('flipCard');
+    const themeSwitch = document.getElementById('themeSwitch');
+    const switchIcon = document.getElementById('switchIcon');
+    const switchLabel = document.getElementById('switchLabel');
+    const cardFront = document.getElementById('cardFront');
+    const cardBack = document.getElementById('cardBack');
+    const frontTitle = document.getElementById('frontTitle');
+    const backTitle = document.getElementById('backTitle');
+    const frontMoreLink = document.getElementById('frontMoreLink');
+    const backMoreLink = document.getElementById('backMoreLink');
+    const bgIconLayers = Array.from(document.querySelectorAll('.card-bg-icons'));
+
+    let isFlipped = false;
+    let isOrangeMode = false;
+
+    function applyTheme() {
+      if (isOrangeMode) {
+        appShell.className = 'bg-mode-orange relative min-h-screen w-full overflow-hidden text-white flex flex-col justify-between p-5 sm:p-8 transition-colors duration-200';
+        themeSwitch.className = 'inline-flex items-center gap-2 rounded-full border border-[#FF5E00]/60 bg-[#17110d]/90 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:border-[#FF5E00] transition-colors cursor-pointer backdrop-blur-sm';
+        switchIcon.className = 'flex items-center justify-center text-[#FF5E00]';
+        switchIcon.innerHTML = `
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+        `;
+        switchLabel.textContent = 'Mode Orange';
+        cardFront.className = 'card-face card-surface-orange card-glow-orange absolute inset-0 rounded-2xl border border-[#FF5E00]/65 p-7 flex flex-col items-center justify-center text-center gap-4 backdrop-blur-md';
+        cardBack.className = 'card-face card-back card-surface-orange card-glow-orange absolute inset-0 rounded-2xl border border-[#FF5E00]/65 p-7 flex flex-col items-center justify-center text-center gap-3 backdrop-blur-md';
+        bgIconLayers.forEach((layer) => {
+          layer.className = 'card-bg-icons text-[#FF9A5C]/25';
+        });
+        frontTitle.className = 'title-anim relative z-10 text-3xl sm:text-4xl font-bold tracking-tight text-white drop-shadow-[0_0_16px_rgba(255,122,41,0.75)]';
+        backTitle.className = 'title-anim relative z-10 text-3xl sm:text-4xl font-bold tracking-tight text-white drop-shadow-[0_0_16px_rgba(255,122,41,0.75)]';
+        frontMoreLink.className = 'relative z-10 inline-flex items-center rounded-lg border border-[#FF9A5C]/70 bg-[#FF5E00] px-4 py-2 text-xs font-mono font-semibold text-white shadow-[0_0_18px_rgba(255,94,0,0.55)] hover:bg-[#ff731f] transition-colors';
+        backMoreLink.className = 'relative z-10 inline-flex items-center rounded-lg border border-[#FF9A5C]/70 bg-[#FF5E00] px-4 py-2 text-xs font-mono font-semibold text-white shadow-[0_0_18px_rgba(255,94,0,0.55)] hover:bg-[#ff731f] transition-colors';
+      } else {
+        appShell.className = 'bg-mode-dark relative min-h-screen w-full overflow-hidden text-white flex flex-col justify-between p-5 sm:p-8 transition-colors duration-200';
+        themeSwitch.className = 'inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#121316]/90 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:border-white/30 transition-colors cursor-pointer backdrop-blur-sm';
+        switchIcon.className = 'flex items-center justify-center text-blue-400';
+        switchIcon.innerHTML = `
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        `;
+        switchLabel.textContent = 'Mode Dark';
+        cardFront.className = 'card-face card-surface-blue card-glow-blue absolute inset-0 rounded-2xl border border-blue-400/50 p-7 flex flex-col items-center justify-center text-center gap-4 backdrop-blur-md';
+        cardBack.className = 'card-face card-back card-surface-blue card-glow-blue absolute inset-0 rounded-2xl border border-blue-400/50 p-7 flex flex-col items-center justify-center text-center gap-3 backdrop-blur-md';
+        bgIconLayers.forEach((layer) => {
+          layer.className = 'card-bg-icons text-blue-300/20';
+        });
+        frontTitle.className = 'title-anim relative z-10 text-3xl sm:text-4xl font-bold tracking-tight text-white drop-shadow-[0_0_14px_rgba(96,165,250,0.65)]';
+        backTitle.className = 'title-anim relative z-10 text-3xl sm:text-4xl font-bold tracking-tight text-white drop-shadow-[0_0_14px_rgba(96,165,250,0.65)]';
+        frontMoreLink.className = 'relative z-10 inline-flex items-center rounded-lg border border-blue-300/60 bg-blue-600/90 px-4 py-2 text-xs font-mono font-semibold text-white shadow-[0_0_16px_rgba(59,130,246,0.45)] hover:bg-blue-500 transition-colors';
+        backMoreLink.className = 'relative z-10 inline-flex items-center rounded-lg border border-blue-300/60 bg-blue-600/90 px-4 py-2 text-xs font-mono font-semibold text-white shadow-[0_0_16px_rgba(59,130,246,0.45)] hover:bg-blue-500 transition-colors';
+      }
     }
 
-    // Otomatis buka semua menu saat kolom pencarian diketik
-    document.getElementById('searchInput').addEventListener('input', function() {
-      const keyword = this.value.trim();
-      if (keyword.length > 0) {
-        document.querySelectorAll('.tools-grid').forEach(grid => {
-          grid.classList.remove('collapsed');
-        });
-        document.querySelectorAll('.section-title').forEach(title => {
-          title.classList.remove('collapsed');
-        });
+    function toggleFlip() {
+      isFlipped = !isFlipped;
+      flipCard.classList.toggle('is-flipped', isFlipped);
+      flipCard.setAttribute('aria-pressed', String(isFlipped));
+    }
+
+    frontMoreLink.addEventListener('click', (event) => {
+      event.stopPropagation();
+    });
+
+    backMoreLink.addEventListener('click', (event) => {
+      event.stopPropagation();
+    });
+
+    themeSwitch.addEventListener('click', () => {
+      isOrangeMode = !isOrangeMode;
+      applyTheme();
+    });
+
+    flipCard.addEventListener('click', toggleFlip);
+
+    flipCard.addEventListener('keydown', (event) => {
+      if (event.code === 'Space' || event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        toggleFlip();
+      }
+    });
+
+    window.addEventListener('keydown', (event) => {
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      if (
+        (event.code === 'Space' || event.key === ' ') &&
+        activeTag !== 'BUTTON' &&
+        activeTag !== 'A' &&
+        activeTag !== 'INPUT' &&
+        activeTag !== 'TEXTAREA'
+      ) {
+        event.preventDefault();
+        toggleFlip();
       }
     });
   </script>
-
 </body>
 </html>
