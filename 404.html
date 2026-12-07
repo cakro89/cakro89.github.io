@@ -98,9 +98,9 @@
     }
 
     .tetris-pad-btn {
-      background: rgba(15, 34, 72, 0.68);
-      border: 1px solid rgba(125, 211, 252, 0.32);
-      box-shadow: 0 2px 10px rgba(29, 78, 216, 0.22);
+      background: rgba(15, 34, 72, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      box-shadow: 0 2px 10px rgba(29, 78, 216, 0.24);
       touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
@@ -108,43 +108,20 @@
     }
 
     .tetris-pad-btn:hover {
-      background: rgba(30, 64, 175, 0.78);
-      border-color: rgba(147, 197, 253, 0.6);
+      background: rgba(30, 64, 175, 0.82);
+      border-color: rgba(147, 197, 253, 0.62);
     }
 
     .tetris-pad-btn:active,
     .tetris-pad-btn.is-pressed {
-      transform: scale(0.95);
-      background: rgba(37, 99, 235, 0.9);
-      border-color: rgba(186, 230, 253, 0.85);
+      transform: scale(0.94);
+      background: rgba(37, 99, 235, 0.92);
+      border-color: rgba(186, 230, 253, 0.9);
     }
 
     .game-canvas {
       display: block;
       touch-action: none;
-    }
-
-    .analog-base {
-      background: radial-gradient(circle at 35% 30%, rgba(30, 64, 175, 0.45) 0%, rgba(9, 19, 38, 0.88) 72%);
-      border: 1px solid rgba(125, 211, 252, 0.35);
-      box-shadow: 0 0 22px rgba(37, 99, 235, 0.25), inset 0 0 14px rgba(15, 23, 42, 0.85);
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    .analog-stick {
-      background: radial-gradient(circle at 35% 30%, #7dd3fc 0%, #2563eb 65%, #1e3a8a 100%);
-      border: 1.5px solid rgba(224, 242, 254, 0.85);
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.55);
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-      transition: transform 90ms ease-out;
-    }
-
-    .analog-stick.is-dragging {
-      transition: none;
     }
 
     .arcade-cabinet-frame {
@@ -412,7 +389,7 @@
         </div>
       </aside>
 
-      <!-- Baris Controller Bawah di HP/Tablet (< lg) -->
+      <!-- Baris Controller Bawah di HP/Tablet (< lg): Tombol Panah Kiri, Kanan, Bawah di Kiri & Putar/Jatuh di Kanan -->
       <div id="mobileBottomControls" class="lg:hidden w-full shrink-0 flex flex-col gap-1 pt-0.5">
         <div class="flex items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-1.5">
@@ -436,26 +413,39 @@
           </span>
         </div>
 
-        <div class="w-full flex items-center justify-between gap-3 px-1">
-          <div class="flex flex-col items-center gap-0.5">
-            <div
-              id="analogPad"
-              role="application"
-              aria-label="Kontrol Analog Geser dan Turun"
-              class="analog-base relative w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center"
-            >
-              <div class="pointer-events-none absolute inset-2.5 rounded-full border border-dashed border-sky-300/20"></div>
-              <div
-                id="analogStick"
-                class="analog-stick w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[10px] font-mono-tech font-bold text-slate-950"
+        <div class="w-full flex items-end justify-between gap-2.5 px-1">
+          <!-- Pad Panah Kiri, Kanan, Bawah di Kiri -->
+          <div class="font-mono-tech flex flex-col items-center gap-1.5 shrink-0">
+            <div class="grid grid-cols-2 gap-1.5 w-[112px] sm:w-[128px]">
+              <button
+                id="mobileBtnLeft"
+                type="button"
+                aria-label="Geser Kiri"
+                class="tetris-pad-btn rounded-xl py-2.5 text-sm font-extrabold text-sky-100 cursor-pointer flex items-center justify-center"
               >
-                ●
-              </div>
+                ◀
+              </button>
+              <button
+                id="mobileBtnRight"
+                type="button"
+                aria-label="Geser Kanan"
+                class="tetris-pad-btn rounded-xl py-2.5 text-sm font-extrabold text-sky-100 cursor-pointer flex items-center justify-center"
+              >
+                ▶
+              </button>
             </div>
-            <span class="font-mono-tech text-[9px] tracking-wider text-blue-200/75">ANALOG</span>
+            <button
+              id="mobileBtnDown"
+              type="button"
+              aria-label="Turunkan Blok"
+              class="tetris-pad-btn w-[112px] sm:w-[128px] rounded-xl py-2 text-sm font-extrabold text-sky-200 cursor-pointer flex items-center justify-center"
+            >
+              ▼
+            </button>
           </div>
 
-          <div class="font-mono-tech flex flex-col items-end gap-2 flex-1 max-w-[185px]">
+          <!-- Tombol Aksi Putar & Jatuh / Drop di Kanan -->
+          <div class="font-mono-tech flex flex-col items-end gap-1.5 flex-1 max-w-[185px]">
             <button
               id="btnRotate"
               type="button"
@@ -501,7 +491,6 @@
           const canvas = document.getElementById('tetrisCanvas');
           const ctx = canvas ? canvas.getContext('2d') : null;
 
-          const isDesktopView = () => (window.innerWidth || 360) >= 1024;
           const nextCanvasDesktop = document.getElementById('nextCanvasDesktop');
           const nextCanvasMobile = document.getElementById('nextCanvasMobile');
           const nextCtxDesktop = nextCanvasDesktop ? nextCanvasDesktop.getContext('2d') : null;
@@ -536,8 +525,9 @@
           const startPauseLabelMobile = document.getElementById('startPauseLabelMobile');
           const btnRestartMobile = document.getElementById('btnRestartMobile');
 
-          const analogPad = document.getElementById('analogPad');
-          const analogStick = document.getElementById('analogStick');
+          const mobileBtnLeft = document.getElementById('mobileBtnLeft');
+          const mobileBtnRight = document.getElementById('mobileBtnRight');
+          const mobileBtnDown = document.getElementById('mobileBtnDown');
           const btnRotate = document.getElementById('btnRotate');
           const btnHardDrop = document.getElementById('btnHardDrop');
           const desktopBtnLeft = document.getElementById('desktopBtnLeft');
@@ -758,11 +748,10 @@
               cellSize = Math.max(16, Math.min(34, Math.floor(Math.min(availH / ROWS, availW / COLS))));
               nextCellSize = Math.max(14, Math.min(20, Math.floor(cellSize * 0.68)));
             } else {
-              // Mode HP: lebarin area papan semaksimal mungkin di sisa tinggi layar
               const headerH = topHeaderBar ? topHeaderBar.getBoundingClientRect().height : 84;
-              const bottomH = mobileBottomControls ? mobileBottomControls.getBoundingClientRect().height : 138;
-              const topStatsEst = 46;
-              const availH = Math.max(200, vh - headerH - bottomH - topStatsEst - 26);
+              const bottomH = mobileBottomControls ? mobileBottomControls.getBoundingClientRect().height : 124;
+              const topStatsEst = 44;
+              const availH = Math.max(200, vh - headerH - bottomH - topStatsEst - 24);
               const availW = Math.max(160, vw - 36);
               cellSize = Math.max(13, Math.min(34, Math.floor(Math.min(availH / ROWS, availW / COLS))));
               nextCellSize = vw < 420 ? 9 : 11;
@@ -1407,6 +1396,10 @@
 
           bindHoldButton(desktopBtnLeft, () => moveHorizontal(-1), 115);
           bindHoldButton(desktopBtnRight, () => moveHorizontal(1), 115);
+          bindHoldButton(mobileBtnLeft, () => moveHorizontal(-1), 115);
+          bindHoldButton(mobileBtnRight, () => moveHorizontal(1), 115);
+          bindHoldButton(mobileBtnDown, () => softDropStep(), 85);
+
           if (desktopBtnRotate) {
             desktopBtnRotate.addEventListener('click', (e) => {
               e.preventDefault();
@@ -1442,115 +1435,6 @@
             btnHardDrop.addEventListener('pointerup', releaseDrop);
             btnHardDrop.addEventListener('pointercancel', releaseDrop);
             btnHardDrop.addEventListener('pointerleave', releaseDrop);
-          }
-
-          if (analogPad && analogStick) {
-            let activePointerId = null;
-            let horizontalRepeatTimer = null;
-            let verticalRepeatTimer = null;
-            let currentHorizDir = 0;
-
-            const stopHorizontalRepeat = () => {
-              currentHorizDir = 0;
-              if (horizontalRepeatTimer) {
-                window.clearInterval(horizontalRepeatTimer);
-                horizontalRepeatTimer = null;
-              }
-            };
-
-            const stopVerticalRepeat = () => {
-              if (verticalRepeatTimer) {
-                window.clearInterval(verticalRepeatTimer);
-                verticalRepeatTimer = null;
-              }
-            };
-
-            const setHorizontalDir = (dir) => {
-              if (dir === currentHorizDir) return;
-              stopHorizontalRepeat();
-              currentHorizDir = dir;
-              if (dir !== 0) {
-                moveHorizontal(dir);
-                horizontalRepeatTimer = window.setInterval(() => {
-                  moveHorizontal(dir);
-                }, 125);
-              }
-            };
-
-            const setSoftDropActive = (active) => {
-              if (active && !verticalRepeatTimer) {
-                softDropStep();
-                verticalRepeatTimer = window.setInterval(() => {
-                  softDropStep();
-                }, 90);
-              } else if (!active && verticalRepeatTimer) {
-                stopVerticalRepeat();
-              }
-            };
-
-            const updateStickFromPointer = (clientX, clientY) => {
-              const rect = analogPad.getBoundingClientRect();
-              const centerX = rect.left + rect.width / 2;
-              const centerY = rect.top + rect.height / 2;
-              const maxRadius = Math.max(18, rect.width * 0.34);
-
-              let dx = clientX - centerX;
-              let dy = clientY - centerY;
-              const dist = Math.hypot(dx, dy);
-
-              if (dist > maxRadius && dist > 0) {
-                dx = (dx / dist) * maxRadius;
-                dy = (dy / dist) * maxRadius;
-              }
-
-              analogStick.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-
-              const deadzone = maxRadius * 0.32;
-              if (dx < -deadzone) {
-                setHorizontalDir(-1);
-              } else if (dx > deadzone) {
-                setHorizontalDir(1);
-              } else {
-                setHorizontalDir(0);
-              }
-
-              setSoftDropActive(dy > deadzone);
-            };
-
-            const resetStick = () => {
-              activePointerId = null;
-              analogStick.classList.remove('is-dragging');
-              analogStick.style.transform = 'translate(0px, 0px)';
-              stopHorizontalRepeat();
-              stopVerticalRepeat();
-            };
-
-            analogPad.addEventListener('pointerdown', (e) => {
-              e.preventDefault();
-              activePointerId = e.pointerId;
-              try {
-                analogPad.setPointerCapture(e.pointerId);
-              } catch (_) {}
-              analogStick.classList.add('is-dragging');
-              updateStickFromPointer(e.clientX, e.clientY);
-            });
-
-            analogPad.addEventListener('pointermove', (e) => {
-              if (activePointerId !== e.pointerId) return;
-              e.preventDefault();
-              updateStickFromPointer(e.clientX, e.clientY);
-            });
-
-            analogPad.addEventListener('pointerup', (e) => {
-              if (activePointerId !== e.pointerId) return;
-              e.preventDefault();
-              resetStick();
-            });
-
-            analogPad.addEventListener('pointercancel', (e) => {
-              if (activePointerId !== e.pointerId) return;
-              resetStick();
-            });
           }
 
           let touchStartX = 0;
