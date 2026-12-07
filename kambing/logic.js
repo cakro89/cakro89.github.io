@@ -141,12 +141,25 @@ const TOOLS_CONFIG = {
     generate: () => `/system reset-configuration no-defaults=yes skip-backup=yes`
   },
 
+
+  // -----------------------------------------------------------------------
+  bypasslb: {
+    title: "Bypass Hotspot di LB",
+    renderForm: () => `<p style="font-size:13px; color:#aaa;">Proses .</p>`,
+     generate: () => `/ip firewall mangle
+add chain=prerouting action=accept protocol=tcp src-address-list=IP-HS dst-port=53 comment="BYPAS-HOSTPOT"
+add chain=prerouting action=accept protocol=udp src-address-list=IP-HS dst-port=53 comment="BYPAS-HOSTPOT"
+add chain=prerouting action=accept dst-address-type=local src-address-list=IP-HS comment="BYPAS-HOSTPOT"`
+  },
+
+  
+  
     // -----------------------------------------------------------------------
   // TOOL 9: Clear DNS Flush
   // -----------------------------------------------------------------------
   romon: {
     title: "Tool Romon Enable & print",
-    renderForm: () => `<p style="font-size:13px; color:#aaa;">Proses pembersihan cache DNS MikroTik secara instan.</p>`,
+    renderForm: () => `<p style="font-size:13px; color:#aaa;">Proses .</p>`,
     generate: () => `# Enable RoMON Service
 /romon set enabled=yes
 
