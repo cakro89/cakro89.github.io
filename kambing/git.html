@@ -11,49 +11,88 @@
     <link rel="stylesheet" href="ninja.css">
     <link rel="stylesheet" href="menu.css">
     <style>
+        /* Tab kecil sejajar kiri ke kanan (judul saja) */
         .tab-bar {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 14px;
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            margin-bottom: 10px;
+            scrollbar-width: thin;
         }
         .tab-btn {
+            flex: 1 0 auto;
             background: rgba(15, 23, 42, 0.78);
             border: 1.5px solid rgba(148, 163, 184, 0.25);
-            border-radius: 10px;
-            padding: 10px 11px;
+            border-radius: 8px;
+            padding: 7px 12px;
             cursor: pointer;
-            text-align: left;
-            color: #e2e8f0;
-            transition: border-color 0.15s, background 0.15s, transform 0.1s;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: #cbd5e1;
+            white-space: nowrap;
+            transition: border-color 0.15s, background 0.15s, color 0.15s;
         }
         .tab-btn:hover {
             border-color: #38bdf8;
+            color: #f8fafc;
         }
         .tab-btn.active {
             border-color: #ff9900;
-            background: rgba(255, 153, 0, 0.14);
+            background: rgba(255, 153, 0, 0.16);
+            color: #ffffff;
         }
-        .tab-btn .tab-title {
+
+        /* Kotak Keterangan di Bawah Tab */
+        .guide-box {
+            background: rgba(15, 23, 42, 0.85);
+            border-left: 4px solid #38bdf8;
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 11px 14px;
+            margin-bottom: 16px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: #cbd5e1;
+        }
+        .guide-box.warn {
+            border-left-color: #f59e0b;
+        }
+        .guide-box.danger {
+            border-left-color: #ef4444;
+        }
+        .guide-box-title {
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 5px;
+            font-size: 13px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
-            font-size: 12.5px;
-            font-weight: 700;
-            color: #f8fafc;
+            gap: 8px;
+        }
+        .guide-box ul {
+            margin: 4px 0 0 18px;
+            padding: 0;
+        }
+        .guide-box li {
             margin-bottom: 3px;
         }
-        .tab-btn .tab-desc {
-            display: block;
-            font-size: 11px;
-            color: #94a3b8;
-            line-height: 1.35;
+        .guide-box code {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 1px 5px;
+            border-radius: 4px;
+            color: #fde68a;
+            font-size: 11.5px;
         }
         .badge-safe, .badge-warn, .badge-danger {
             font-size: 10px;
             font-weight: 700;
-            padding: 2px 6px;
+            padding: 2px 7px;
             border-radius: 5px;
             white-space: nowrap;
         }
@@ -73,50 +112,6 @@
             border: 1px solid rgba(248, 113, 113, 0.35);
         }
 
-        /* Kotak Keterangan Anti-Nyasar */
-        .guide-box {
-            background: rgba(15, 23, 42, 0.85);
-            border-left: 4px solid #38bdf8;
-            border-top: 1px solid rgba(148, 163, 184, 0.2);
-            border-right: 1px solid rgba(148, 163, 184, 0.2);
-            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-            border-radius: 10px;
-            padding: 12px 14px;
-            margin-bottom: 16px;
-            font-size: 12.5px;
-            line-height: 1.5;
-            color: #cbd5e1;
-        }
-        .guide-box.warn {
-            border-left-color: #f59e0b;
-        }
-        .guide-box.danger {
-            border-left-color: #ef4444;
-        }
-        .guide-box-title {
-            font-weight: 700;
-            color: #f8fafc;
-            margin-bottom: 6px;
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .guide-box ul {
-            margin: 4px 0 0 18px;
-            padding: 0;
-        }
-        .guide-box li {
-            margin-bottom: 3px;
-        }
-        .guide-box code {
-            background: rgba(255, 255, 255, 0.08);
-            padding: 1px 5px;
-            border-radius: 4px;
-            color: #fde68a;
-            font-size: 11.5px;
-        }
-
         .repo-row {
             margin-bottom: 12px;
         }
@@ -125,7 +120,7 @@
         }
         .result-box {
             width: 100%;
-            min-height: 190px;
+            min-height: 185px;
             font-family: Consolas, Monaco, "Courier New", monospace;
             font-size: 12.5px;
             line-height: 1.55;
@@ -166,17 +161,6 @@
             color: #38bdf8;
             background: rgba(56, 189, 248, 0.12);
         }
-
-        @media (max-width: 760px) {
-            .tab-bar {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-        @media (max-width: 500px) {
-            .tab-bar {
-                grid-template-columns: 1fr;
-            }
-        }
     </style>
 </head>
 <body>
@@ -197,59 +181,18 @@
             <div class="header-subtitle">Generator Perintah Git Anti-Nyasar &amp; Anti-Konflik</div>
         </div>
 
-        <!-- Tab Skenario Git -->
-        <div class="section-title">🎯 PILIH SKENARIO REPOSITORY</div>
+        <!-- Tab Kecil Sejajar Kiri ke Kanan (Judul Saja) -->
+        <div class="section-title">🎯 PILIH MODE REPOSITORY</div>
         <div class="tab-bar" id="tab-selector">
-            <button type="button" class="tab-btn active" data-tab="new_empty" onclick="selectGitTab('new_empty', this)">
-                <div class="tab-title">
-                    <span>1. Repo Baru (Kosong)</span>
-                    <span class="badge-safe">AMAN</span>
-                </div>
-                <span class="tab-desc">Upload perdana dari folder lokal ke repo GitHub yang masih kosong.</span>
-            </button>
-
-            <button type="button" class="tab-btn" data-tab="daily_update" onclick="selectGitTab('daily_update', this)">
-                <div class="tab-title">
-                    <span>2. Update Rutin</span>
-                    <span class="badge-safe">AMAN</span>
-                </div>
-                <span class="tab-desc">Push perubahan harian di folder &amp; repo yang sudah terhubung.</span>
-            </button>
-
-            <button type="button" class="tab-btn" data-tab="existing_overwrite" onclick="selectGitTab('existing_overwrite', this)">
-                <div class="tab-title">
-                    <span>3. Repo Ada (Timpa Remote)</span>
-                    <span class="badge-danger">TIMPA GH</span>
-                </div>
-                <span class="tab-desc">Repo GitHub sudah ada isinya (misal README), ganti total pakai versi lokal.</span>
-            </button>
-
-            <button type="button" class="tab-btn" data-tab="existing_merge" onclick="selectGitTab('existing_merge', this)">
-                <div class="tab-title">
-                    <span>4. Repo Ada (Gabung Dulu)</span>
-                    <span class="badge-warn">RAWAN KONFLIK</span>
-                </div>
-                <span class="tab-desc">Tarik isi GitHub dulu lalu satukan dengan lokal tanpa menghapus file GH.</span>
-            </button>
-
-            <button type="button" class="tab-btn" data-tab="move_repo" onclick="selectGitTab('move_repo', this)">
-                <div class="tab-title">
-                    <span>5. Pindah ke Repo Baru</span>
-                    <span class="badge-safe">AMAN</span>
-                </div>
-                <span class="tab-desc">Project lokal yang sama dipindah ke URL repo baru (misal wedus1 → wedus2).</span>
-            </button>
-
-            <button type="button" class="tab-btn" data-tab="other_local_to_existing" onclick="selectGitTab('other_local_to_existing', this)">
-                <div class="tab-title">
-                    <span>6. Project Lain → Repo Lama</span>
-                    <span class="badge-danger">TIMPA GH</span>
-                </div>
-                <span class="tab-desc">Push dari folder project lokal lain ke repo lama yang sudah ada isinya.</span>
-            </button>
+            <button type="button" class="tab-btn active" data-tab="new_empty" onclick="selectGitTab('new_empty', this)">1. Repo Baru Kosong</button>
+            <button type="button" class="tab-btn" data-tab="daily_update" onclick="selectGitTab('daily_update', this)">2. Update Rutin</button>
+            <button type="button" class="tab-btn" data-tab="existing_overwrite" onclick="selectGitTab('existing_overwrite', this)">3. Timpa Repo Ada</button>
+            <button type="button" class="tab-btn" data-tab="existing_merge" onclick="selectGitTab('existing_merge', this)">4. Gabung Repo Ada</button>
+            <button type="button" class="tab-btn" data-tab="move_repo" onclick="selectGitTab('move_repo', this)">5. Pindah Repo Baru</button>
+            <button type="button" class="tab-btn" data-tab="other_local_to_existing" onclick="selectGitTab('other_local_to_existing', this)">6. Project Lain → Repo Lama</button>
         </div>
 
-        <!-- Kotak Keterangan Dinamis Biar Nggak Nyasar -->
+        <!-- Info / Keterangan di Bawah Tab -->
         <div id="guide-box" class="guide-box"></div>
 
         <!-- Parameter Repo -->
@@ -367,72 +310,79 @@
         const TAB_GUIDES = {
             new_empty: {
                 level: 'info',
+                badgeClass: 'badge-safe',
+                badgeText: 'AMAN',
                 icon: 'fa-circle-check',
-                title: 'Kapan pakai tab "1. Repo Baru (Kosong)"?',
+                title: '1. Repo Baru Kosong — Upload perdana ke repo GitHub yang belum ada isinya',
                 points: [
-                    'Saat buat repo baru di GitHub <strong>tanpa centang</strong> <code>README.md</code>, <code>.gitignore</code>, atau <code>LICENSE</code>.',
-                    'Folder lokal belum pernah di-push ke mana-mana. File lokal <strong>100% aman</strong>.',
-                    'Jika saat push muncul error <code>! [rejected] (fetch first)</code>, berarti repo GitHub ternyata ada isinya — pindah ke <strong>Tab 3</strong>.'
+                    'Pastikan repo baru di GitHub dibuat <strong>tanpa centang</strong> <code>README.md</code>, <code>.gitignore</code>, atau <code>LICENSE</code>.',
+                    'Folder lokal belum pernah terhubung ke repo lain. Semua file lokal <strong>100% aman</strong>.',
+                    'Jika muncul error <code>! [rejected] (fetch first)</code>, artinya repo GitHub terlanjur berisi file — pindah ke <strong>Tab 3</strong>.'
                 ],
                 defaultResetGit: false,
                 showForceOption: false
             },
             daily_update: {
                 level: 'info',
+                badgeClass: 'badge-safe',
+                badgeText: 'AMAN',
                 icon: 'fa-rotate',
-                title: 'Kapan pakai tab "2. Update Rutin"?',
+                title: '2. Update Rutin — Kirim perubahan terbaru ke repo yang sudah terhubung',
                 points: [
-                    'Saat folder lokal sudah terhubung ke GitHub dan kamu cuma mau upload perubahan terbaru.',
-                    '<strong>Tidak perlu</strong> mengulang <code>git init</code> atau <code>git remote add</code> lagi.',
-                    'Jika ada yang mengedit langsung di web GitHub, jalankan <code>git pull --rebase</code> dulu sebelum push.'
+                    'Gunakan untuk update harian di folder &amp; repo yang sama; <strong>tidak perlu</strong> mengulang <code>git init</code> atau <code>git remote add</code>.',
+                    'Jika ada perubahan yang diedit langsung di web GitHub, jalankan <code>git pull --rebase</code> dulu sebelum push.'
                 ],
                 defaultResetGit: false,
                 showForceOption: false
             },
             existing_overwrite: {
                 level: 'danger',
+                badgeClass: 'badge-danger',
+                badgeText: 'TIMPA GITHUB',
                 icon: 'fa-triangle-exclamation',
-                title: 'PERHATIAN — Tab "3. Repo Ada (Timpa Remote)"',
+                title: '3. Timpa Repo Ada — Ganti total isi repo GitHub dengan versi folder lokal',
                 points: [
-                    'Gunakan jika repo GitHub terlanjur ada file bawaan (misal <code>README.md</code>) dan kamu mau <strong>isi GitHub diganti total oleh folder lokal</strong>.',
-                    '<strong>File lokal tidak akan ketimpa</strong>, tapi isi lama di branch GitHub tujuan akan ditimpa.',
-                    'Menghindari error <code>(fetch first)</code> dan mencegah kode lokal rusak oleh penanda konflik <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>.'
+                    'Pakai jika repo GitHub terlanjur ada isinya (misal <code>README.md</code> bawaan) dan kamu ingin <strong>isi GitHub diganti total oleh lokal</strong>.',
+                    '<strong>File lokal tetap aman</strong>, tidak akan ketimpa dan tidak memunculkan marker konflik <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>.'
                 ],
                 defaultResetGit: false,
                 showForceOption: true
             },
             existing_merge: {
                 level: 'warn',
+                badgeClass: 'badge-warn',
+                badgeText: 'RAWAN KONFLIK',
                 icon: 'fa-code-merge',
-                title: 'HATI-HATI — Tab "4. Repo Ada (Gabung Dulu)"',
+                title: '4. Gabung Repo Ada — Tarik file dari GitHub lalu satukan dengan folder lokal',
                 points: [
-                    'Hanya pakai jika file di GitHub dan file di lokal <strong>berbeda nama</strong> dan memang mau disatukan.',
-                    'Jika ada nama file yang sama di GitHub dan lokal, Git akan menyisipkan marker konflik <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> ke dalam file!',
-                    'Jika tidak butuh isi lama yang ada di GitHub, lebih aman pakai <strong>Tab 3</strong>.'
+                    'Hanya pakai jika file di GitHub dan lokal <strong>berbeda nama</strong> dan memang ingin digabung.',
+                    'Jika ada nama file yang sama, Git akan menandai konflik <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> di dalam file. Jika tidak butuh isi GitHub, pakai <strong>Tab 3</strong>.'
                 ],
                 defaultResetGit: false,
                 showForceOption: false
             },
             move_repo: {
                 level: 'info',
+                badgeClass: 'badge-safe',
+                badgeText: 'AMAN',
                 icon: 'fa-truck-arrow-right',
-                title: 'Kapan pakai tab "5. Pindah ke Repo Baru"?',
+                title: '5. Pindah Repo Baru — Upload folder lokal yang sama ke URL repo baru (misal wedus1 → wedus2)',
                 points: [
-                    'Gunakan saat project lokal yang sama (misal <code>wedus</code>) mau dipindah ke repo baru (misal <code>wedus2.git</code>).',
-                    'Jika centang <strong>Reset riwayat .git lama</strong> aktif: folder <code>.git</code> dihapus lalu mulai commit bersih dari awal (file kode lokal tetap utuh).',
-                    'Jika tidak dicentang: cukup ganti URL tujuan dengan <code>git remote set-url origin</code> dan riwayat lama ikut terbawa.'
+                    'Jika centang <strong>Reset riwayat .git lama</strong> aktif: folder <code>.git</code> lama dihapus lalu mulai commit baru dari nol (file project lokal tetap utuh).',
+                    'Jika tidak dicentang: cukup ubah tujuan remote dengan <code>git remote set-url origin</code> dan riwayat commit lama tetap tersimpan.'
                 ],
                 defaultResetGit: true,
                 showForceOption: false
             },
             other_local_to_existing: {
                 level: 'danger',
+                badgeClass: 'badge-danger',
+                badgeText: 'TIMPA GITHUB',
                 icon: 'fa-folder-plus',
-                title: 'PERHATIAN — Tab "6. Project Lain → Repo Lama"',
+                title: '6. Project Lain → Repo Lama — Push dari folder project lokal berbeda ke repo lama',
                 points: [
-                    'Gunakan saat kamu berada di <strong>folder project lokal berbeda</strong> dan mau push ke repo lama (misal <code>wedus1.git</code>) yang sudah ada isinya.',
-                    'Folder <code>.git</code> lama di project baru ini di-reset agar bersih, lalu di-push menimpa isi lama di repo GitHub.',
-                    'Pastikan kamu sudah berada di <strong>folder project yang benar</strong> (cek dengan <code>pwd</code> / <code>Get-Location</code>) sebelum menempelkan perintah.'
+                    'Gunakan saat kamu membuka folder project lain dan ingin menimpa isi repo GitHub lama (misal <code>wedus1.git</code>) dengan project baru ini.',
+                    'Pastikan posisi terminal sudah berada di <strong>folder project yang benar</strong> (cek dengan <code>Get-Location</code> / <code>pwd</code>) sebelum menjalankan perintah.'
                 ],
                 defaultResetGit: true,
                 showForceOption: true
@@ -445,8 +395,8 @@
             box.className = 'guide-box' + (cfg.level === 'warn' ? ' warn' : cfg.level === 'danger' ? ' danger' : '');
             box.innerHTML = `
                 <div class="guide-box-title">
-                    <i class="fa-solid ${cfg.icon}"></i>
-                    <span>${cfg.title}</span>
+                    <span><i class="fa-solid ${cfg.icon}"></i> ${cfg.title}</span>
+                    <span class="${cfg.badgeClass}">${cfg.badgeText}</span>
                 </div>
                 <ul>
                     ${cfg.points.map(p => `<li>${p}</li>`).join('')}
@@ -484,7 +434,6 @@
 
         function normalizeRepoUrl(url) {
             if (!url) return 'https://github.com/user/wedus1.git';
-            // Koreksi typo umum seperti wedus2git -> wedus2.git
             if (/^https?:\/\/.+[^.]git$/i.test(url)) {
                 return url.replace(/git$/i, '.git');
             }
@@ -629,7 +578,6 @@
             }
         }
 
-        // Inisialisasi awal saat halaman dibuka
         renderGuide();
         generateGitScript(false);
 
