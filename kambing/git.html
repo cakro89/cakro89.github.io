@@ -120,7 +120,7 @@
         }
         .result-box {
             width: 100%;
-            min-height: 185px;
+            min-height: 220px;
             font-family: Consolas, Monaco, "Courier New", monospace;
             font-size: 12.5px;
             line-height: 1.55;
@@ -245,6 +245,10 @@
                 <input type="checkbox" id="chk-safe-force" checked onchange="generateGitScript(false)">
                 Pakai <code>--force-with-lease</code> (lebih aman daripada <code>--force</code>)
             </label>
+            <label class="checkbox-item" id="wrap-auto-recover">
+                <input type="checkbox" id="chk-auto-recover" checked onchange="generateGitScript(false)">
+                Auto-recovery (<code>fetch</code> + hapus <code>.git</code> jika ditolak <code>fetch first</code> / <code>stale info</code>)
+            </label>
         </div>
 
         <!-- Tombol Generate -->
@@ -320,7 +324,8 @@
                     'Jika muncul error <code>! [rejected] (fetch first)</code>, artinya repo GitHub terlanjur berisi file — pindah ke <strong>Tab 3</strong>.'
                 ],
                 defaultResetGit: false,
-                showForceOption: false
+                showForceOption: false,
+                showAutoRecover: true
             },
             daily_update: {
                 level: 'info',
@@ -333,7 +338,8 @@
                     'Jika ada perubahan yang diedit langsung di web GitHub, jalankan <code>git pull --rebase</code> dulu sebelum push.'
                 ],
                 defaultResetGit: false,
-                showForceOption: false
+                showForceOption: false,
+                showAutoRecover: false
             },
             existing_overwrite: {
                 level: 'danger',
@@ -346,7 +352,8 @@
                     '<strong>File lokal tetap aman</strong>, tidak akan ketimpa dan tidak memunculkan marker konflik <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>.'
                 ],
                 defaultResetGit: false,
-                showForceOption: true
+                showForceOption: true,
+                showAutoRecover: true
             },
             existing_merge: {
                 level: 'warn',
@@ -359,7 +366,8 @@
                     'Jika ada nama file yang sama, Git akan menandai konflik <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> di dalam file. Jika tidak butuh isi GitHub, pakai <strong>Tab 3</strong>.'
                 ],
                 defaultResetGit: false,
-                showForceOption: false
+                showForceOption: false,
+                showAutoRecover: false
             },
             move_repo: {
                 level: 'info',
@@ -372,7 +380,8 @@
                     'Jika tidak dicentang: cukup ubah tujuan remote dengan <code>git remote set-url origin</code> dan riwayat commit lama tetap tersimpan.'
                 ],
                 defaultResetGit: true,
-                showForceOption: false
+                showForceOption: false,
+                showAutoRecover: true
             },
             other_local_to_existing: {
                 level: 'danger',
@@ -385,7 +394,8 @@
                     'Pastikan posisi terminal sudah berada di <strong>folder project yang benar</strong> (cek dengan <code>Get-Location</code> / <code>pwd</code>) sebelum menjalankan perintah.'
                 ],
                 defaultResetGit: true,
-                showForceOption: true
+                showForceOption: true,
+                showAutoRecover: true
             }
         };
 
@@ -411,6 +421,9 @@
 
             const wrapForce = document.getElementById('wrap-safe-force');
             wrapForce.style.display = cfg.showForceOption ? 'inline-flex' : 'none';
+
+            const wrapRecover = document.getElementById('wrap-auto-recover');
+            wrapRecover.style.display = cfg.showAutoRecover ? 'inline-flex' : 'none';
         }
 
         function selectGitTab(tab, el) {
@@ -454,6 +467,35 @@
             return `git remote remove origin 2>/dev/null || true; git remote add origin ${repoUrl}`;
         }
 
+        function getRecoverPushBlock(repoUrl, branch, commitMsg, pushFlag) {
+            if (currentShell === 'powershell') {
+                return [
+                    `git fetch origin`,
+                    `if ($LASTEXITCODE -ne 0 -or !(git push ${pushFlag} -u origin ${branch})) {`,
+                    `    Remove-Item -Recurse -Force .git -ErrorAction SilentlyContinue`,
+                    `    git init`,
+                    `    git branch -M ${branch}`,
+                    `    git remote add origin ${repoUrl}`,
+                    `    git add .`,
+                    `    git commit -m "${commitMsg}"`,
+                    `    git push --force -u origin ${branch}`,
+                    `}`
+                ];
+            }
+            return [
+                `git fetch origin || true`,
+                `if ! git push ${pushFlag} -u origin ${branch}; then`,
+                `    rm -rf .git`,
+                `    git init`,
+                `    git branch -M ${branch}`,
+                `    git remote add origin ${repoUrl}`,
+                `    git add .`,
+                `    git commit -m "${commitMsg}"`,
+                `    git push --force -u origin ${branch}`,
+                `fi`
+            ];
+        }
+
         function generateGitScript(shouldScroll = true) {
             const rawUrl = document.getElementById('repo-url').value.trim();
             const repoUrl = normalizeRepoUrl(rawUrl);
@@ -462,6 +504,7 @@
             const isUpdate = document.getElementById('chk-update-mode').checked;
             const resetGit = document.getElementById('chk-reset-git').checked;
             const safeForce = document.getElementById('chk-safe-force').checked;
+            const autoRecover = document.getElementById('chk-auto-recover').checked;
 
             const rawCommit = isUpdate ? `Update ${projectName}` : projectName;
             const commitMsg = escapeDoubleQuotes(rawCommit);
@@ -476,9 +519,13 @@
                     `git branch -M ${branch}`,
                     getRemoteSetCommand(repoUrl),
                     `git add .`,
-                    `git commit -m "${commitMsg}"`,
-                    `git push -u origin ${branch}`
+                    `git commit -m "${commitMsg}"`
                 );
+                if (autoRecover) {
+                    lines.push(...getRecoverPushBlock(repoUrl, branch, commitMsg, '-u'));
+                } else {
+                    lines.push(`git push -u origin ${branch}`);
+                }
             } else if (currentTab === 'daily_update') {
                 lines.push(
                     `git status -s`,
@@ -493,9 +540,13 @@
                     `git branch -M ${branch}`,
                     getRemoteSetCommand(repoUrl),
                     `git add .`,
-                    `git commit -m "${commitMsg}"`,
-                    `git push ${forceFlag} -u origin ${branch}`
+                    `git commit -m "${commitMsg}"`
                 );
+                if (autoRecover) {
+                    lines.push(...getRecoverPushBlock(repoUrl, branch, commitMsg, forceFlag));
+                } else {
+                    lines.push(`git push ${forceFlag} -u origin ${branch}`);
+                }
             } else if (currentTab === 'existing_merge') {
                 lines.push(
                     `git init`,
@@ -515,8 +566,7 @@
                         `git branch -M ${branch}`,
                         `git remote add origin ${repoUrl}`,
                         `git add .`,
-                        `git commit -m "${commitMsg}"`,
-                        `git push -u origin ${branch}`
+                        `git commit -m "${commitMsg}"`
                     );
                 } else {
                     lines.push(
@@ -524,9 +574,13 @@
                         `git remote -v`,
                         `git branch -M ${branch}`,
                         `git add .`,
-                        `git commit -m "${commitMsg}"`,
-                        `git push -u origin ${branch}`
+                        `git commit -m "${commitMsg}"`
                     );
+                }
+                if (autoRecover) {
+                    lines.push(...getRecoverPushBlock(repoUrl, branch, commitMsg, '-u'));
+                } else {
+                    lines.push(`git push -u origin ${branch}`);
                 }
             } else if (currentTab === 'other_local_to_existing') {
                 if (resetGit) lines.push(getResetGitCommand());
@@ -535,9 +589,13 @@
                     `git branch -M ${branch}`,
                     getRemoteSetCommand(repoUrl),
                     `git add .`,
-                    `git commit -m "${commitMsg}"`,
-                    `git push ${forceFlag} -u origin ${branch}`
+                    `git commit -m "${commitMsg}"`
                 );
+                if (autoRecover) {
+                    lines.push(...getRecoverPushBlock(repoUrl, branch, commitMsg, forceFlag));
+                } else {
+                    lines.push(`git push ${forceFlag} -u origin ${branch}`);
+                }
             }
 
             const outputEl = document.getElementById('git-output');
